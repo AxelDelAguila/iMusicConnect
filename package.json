@@ -1,0 +1,19 @@
+{
+  "name": "imusicconect",
+  "private":true,
+  "workspaces":[
+    "apps/*",
+    "packages/*"
+  ],
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev:mobile": "npm run start --workspace=apps/mobile",
+    "dev:server": "npm run dev --workspace=apps/server",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": ""
+}

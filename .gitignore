@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Expo
+.expo/
+dist/
+
+# Environment variables
+.env
+.env*.local
+
+# Build outputs
+build/
+*.tsbuildinfo
+
+# Supabase local
+supabase/.temp
