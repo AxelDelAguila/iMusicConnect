@@ -2,6 +2,7 @@
   "name": "server",
   "version": "1.0.0",
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
@@ -19,6 +20,9 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@imusicconect/shared": "^1.0.0"
+    "@imusicconect/shared": "^1.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.6",
+    "express": "^5.2.1"
   }
 }
