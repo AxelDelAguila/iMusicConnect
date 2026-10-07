@@ -1,5 +1,5 @@
 {
-  "name": "imusicconect",
+  "name": "imusicconnect",
   "private":true,
   "workspaces":[
     "apps/*",
