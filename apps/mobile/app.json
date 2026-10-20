@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "iMusicConnect",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,6 +20,21 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "scheme": "imusicconnect",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "iMusicConnect necesita acceso a tus fotos para adjuntarlas a tus publicaciones.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
