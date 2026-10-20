@@ -1,20 +1,24 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { ArtistProfileHeader } from './src/features/artists/components/ArtistProfileHeader';
+import { mockArtists } from './src/features/artists/mocks/mockArtists';
+
+// Vista previa temporal del perfil de artista con datos de prueba.
+// Cambia a mockArtists.duoCedro para ver el caso "Aún sin valoraciones".
+const artist = mockArtists.martaRivas;
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <ScrollView style={styles.container}>
+      <ArtistProfileHeader {...artist} />
+      <StatusBar style="dark" />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#FAF1E4',
   },
 });
