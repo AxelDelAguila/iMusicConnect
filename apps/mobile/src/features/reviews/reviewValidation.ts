@@ -1,4 +1,4 @@
-export const MAX_COMMENT_LENGTH = 500;
+export const MAX_COMMENT_LENGTH = 2000;
 
 export function validateReview(
     rating: number,
@@ -9,7 +9,7 @@ export function validateReview(
     }
 
     if(comment.length > MAX_COMMENT_LENGTH){
-        return "El comentario no puede superear los 500 caracterers"
+        return "El comentario no puede superear los 2000 caracterers"
     }
 
     return null;
