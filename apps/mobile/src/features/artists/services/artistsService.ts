@@ -1,10 +1,10 @@
-/*import { supabase } from '@/supabase';
+import { supabase } from '@/lib/supabase';
 import { ArtistDetailDTO } from '@imusicconect/shared';
 
 export const artistsService = {
   /**
    * Consulta los datos del perfil de un artista por su identificador único (UUID).
-   *//*
+   */
   async getArtistById(artistId: string): Promise<ArtistDetailDTO> {
     const { data, error } = await supabase
       .from('artist_profiles')
@@ -41,4 +41,4 @@ export const artistsService = {
       mediaSamples: [],
     };
   },
-};*/
+};

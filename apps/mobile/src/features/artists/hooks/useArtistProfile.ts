@@ -1,1 +1,0 @@
-import { ArtistDetailDTO, ArtistMedia } from "@imusicconect/shared";
