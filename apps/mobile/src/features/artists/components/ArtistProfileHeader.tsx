@@ -1,4 +1,6 @@
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors } from '../../../theme/colors';
+import { RatingStars } from './RatingStars';
 
 export interface ArtistProfileHeaderProps {
   name: string;
@@ -12,18 +14,6 @@ export interface ArtistProfileHeaderProps {
   onToggleFavorite?: () => void;
 }
 
-const colors = {
-  cover: '#DDA86E',
-  background: '#FAF1E4',
-  accent: '#B85C38',
-  text: '#2B1E16',
-  textMuted: '#7A6A5C',
-  chip: '#EFE3D0',
-  star: '#E0A030',
-  starEmpty: '#E3D6C4',
-  white: '#FFFFFF',
-};
-
 function getInitials(name: string): string {
   return name
     .split(' ')
@@ -31,10 +21,6 @@ function getInitials(name: string): string {
     .slice(0, 2)
     .map((word) => word[0].toUpperCase())
     .join('');
-}
-
-function formatRating(rating: number): string {
-  return rating.toFixed(1).replace('.', ',');
 }
 
 export function ArtistProfileHeader({
@@ -91,17 +77,7 @@ export function ArtistProfileHeader({
           </View>
         ) : (
           <View style={styles.rating}>
-            <Text style={styles.stars}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Text
-                  key={n}
-                  style={{ color: n <= Math.round(averageRating) ? colors.star : colors.starEmpty }}
-                >
-                  ★
-                </Text>
-              ))}
-            </Text>
-            <Text style={styles.ratingValue}>{formatRating(averageRating)}</Text>
+            <RatingStars rating={averageRating} />
             <Text style={styles.ratingCount}>({totalReviews} valoraciones)</Text>
           </View>
         )}
@@ -192,15 +168,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  stars: {
-    fontSize: 14,
-    letterSpacing: 1,
-  },
-  ratingValue: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.text,
   },
   ratingCount: {
     fontSize: 13,
