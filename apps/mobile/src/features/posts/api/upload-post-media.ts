@@ -1,0 +1,51 @@
+import { randomUUID } from 'expo-crypto';
+
+import { supabase } from '@/lib/supabase';
+
+import type { AllowedMime, MediaAsset } from '../schemas/create-post';
+
+const BUCKET = 'post-media';
+
+const EXT: Record<AllowedMime, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'video/mp4': 'mp4',
+};
+
+// Ruta {artistId}/{uuid}.ext → la política de Storage valida el primer segmento.
+async function uploadOne(artistId: string, asset: MediaAsset): Promise<string> {
+  const path = `${artistId}/${randomUUID()}.${EXT[asset.mimeType]}`;
+  const body = await (await fetch(asset.uri)).arrayBuffer();
+
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, body, { contentType: asset.mimeType, upsert: false });
+
+  if (error) throw error;
+  return path;
+}
+
+export async function removePostMedia(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  // Best-effort: si falla, quedan huérfanos pero no bloquea al usuario.
+  await supabase.storage.from(BUCKET).remove(paths);
+}
+
+// Sube todo en paralelo; si alguno falla, borra los que sí se subieron.
+export async function uploadPostMedia(artistId: string, media: MediaAsset[]): Promise<string[]> {
+  const results = await Promise.allSettled(media.map((m) => uploadOne(artistId, m)));
+
+  const uploaded = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+  const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+
+  if (failed) {
+    await removePostMedia(uploaded);
+    throw failed.reason;
+  }
+  return uploaded;
+}
+
+export function getPostMediaUrl(path: string): string {
+  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
