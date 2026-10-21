@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { ConfirmSheet } from '../components/ConfirmSheet';
 import { Toast } from '../components/Toast';
 import { ArtistBioAndMedia } from '../features/artists/components/ArtistBioAndMedia';
 import { ArtistEventsTabs } from '../features/artists/components/ArtistEventsTabs';
@@ -17,17 +18,27 @@ export default function HomeScreen() {
   const { isFollowing, follow, unfollow } = useFollows();
   const following = isFollowing(artist.id);
   const [toastVisible, setToastVisible] = useState(false);
+  const [confirmUnfollowVisible, setConfirmUnfollowVisible] = useState(false);
 
   // El botón cambia al instante, sin recargar el perfil (PA Seguir desde su perfil)
+  function handleFollow() {
+    follow(artist.id);
+    setToastVisible(true);
+  }
+
+  // Seguir directamente; para dejar de seguir se pide confirmación (PA Dejar de seguir)
   function handleToggleFollow() {
     if (following) {
-      // Provisional: más adelante se pedirá confirmación antes de dejar de seguir
-      unfollow(artist.id);
       setToastVisible(false);
+      setConfirmUnfollowVisible(true);
     } else {
-      follow(artist.id);
-      setToastVisible(true);
+      handleFollow();
     }
+  }
+
+  function handleConfirmUnfollow() {
+    unfollow(artist.id);
+    setConfirmUnfollowVisible(false);
   }
 
   function handleUndo() {
@@ -50,7 +61,7 @@ export default function HomeScreen() {
         <ArtistEventsTabs
           events={artist.events}
           isFollowing={following}
-          onFollow={handleToggleFollow}
+          onFollow={handleFollow}
         />
       </ScrollView>
 
@@ -66,6 +77,15 @@ export default function HomeScreen() {
 
       {/* Fuera del ScrollView, así se queda fija abajo */}
       <ArtistsActionBar artistName={artist.name} />
+
+      <ConfirmSheet
+        visible={confirmUnfollowVisible}
+        title={`¿Dejar de seguir a ${artist.name}?`}
+        message="Dejarás de recibir avisos de sus nuevos conciertos."
+        confirmLabel="Dejar de seguir"
+        onConfirm={handleConfirmUnfollow}
+        onCancel={() => setConfirmUnfollowVisible(false)}
+      />
       <StatusBar style="dark" />
     </View>
   );
