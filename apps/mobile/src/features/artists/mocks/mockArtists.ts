@@ -3,7 +3,7 @@
 import type { ArtistProfileHeaderProps } from '../components/ArtistProfileHeader';
 import type { ArtistEvent } from '../types';
 
-type MockArtist = ArtistProfileHeaderProps & { events: ArtistEvent[] };
+type MockArtist = ArtistProfileHeaderProps & { bio: string | null; events: ArtistEvent[] };
 
 // Fechas relativas a hoy, para que los eventos "próximos" sigan siéndolo con el tiempo
 function daysFromNow(days: number, hour: number, minute = 0): string {
@@ -22,6 +22,9 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro', MockArtist> = {
     locationLabel: 'Valladolid, zona centro',
     averageRating: 4.8,
     totalReviews: 124,
+    bio:
+      'Cantante y pianista de jazz con más de ocho años tocando en salas y eventos privados. ' +
+      'Repertorio propio y versiones de soul, bossa nova y standards.',
     events: [
       {
         id: 'e1',
@@ -75,6 +78,7 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro', MockArtist> = {
     locationLabel: 'Segovia, zona norte',
     averageRating: null,
     totalReviews: 0,
+    bio: null,
     events: [],
   },
 };
