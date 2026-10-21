@@ -3,8 +3,11 @@
 import type { ArtistProfileHeaderProps } from '../components/ArtistProfileHeader';
 import type { ArtistEvent } from '../types';
 
-type MockArtist = ArtistProfileHeaderProps & { bio: string | null; events: ArtistEvent[] };
-
+type MockArtist = ArtistProfileHeaderProps & {
+  id: string;
+  bio: string | null;
+  events: ArtistEvent[];
+};
 // Fechas relativas a hoy, para que los eventos "próximos" sigan siéndolo con el tiempo
 function daysFromNow(days: number, hour: number, minute = 0): string {
   const date = new Date();
@@ -16,12 +19,14 @@ function daysFromNow(days: number, hour: number, minute = 0): string {
 export const mockArtists: Record<'martaRivas' | 'duoCedro', MockArtist> = {
   // Artista con valoraciones y eventos
   martaRivas: {
+    id: 'marta-rivas',
     name: 'Marta Rivas',
     avatarUrl: null,
     genres: ['Jazz', 'Soul'],
     locationLabel: 'Valladolid, zona centro',
     averageRating: 4.8,
     totalReviews: 124,
+    followersCount: 311, // Sin contar al usuario actual
     bio:
       'Cantante y pianista de jazz con más de ocho años tocando en salas y eventos privados. ' +
       'Repertorio propio y versiones de soul, bossa nova y standards.',
@@ -72,12 +77,14 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro', MockArtist> = {
   },
   // Artista nuevo, sin valoraciones ni eventos (PA Artista sin valoraciones / sin eventos próximos)
   duoCedro: {
+    id: 'duo-cedro',
     name: 'Dúo Cedro',
     avatarUrl: null,
     genres: ['Folk'],
     locationLabel: 'Segovia, zona norte',
     averageRating: null,
     totalReviews: 0,
+    followersCount: 0,
     bio: null,
     events: [],
   },

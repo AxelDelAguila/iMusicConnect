@@ -11,4 +11,7 @@ export const colors = {
   star: '#E0A030',
   starEmpty: '#E3D6C4',
   white: '#FFFFFF',
+  success: '#4E7A45',
+  successBackground: '#E5EEDB',
+  toast: '#3A2A20',
 };

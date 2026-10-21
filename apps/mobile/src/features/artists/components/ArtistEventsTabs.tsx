@@ -9,6 +9,7 @@ type Tab = 'upcoming' | 'past';
 interface ArtistEventsTabsProps {
   events: ArtistEvent[];
   onPressEvent?: (event: ArtistEvent) => void;
+  isFollowing?: boolean;
   onFollow?: () => void;
 }
 
@@ -16,7 +17,12 @@ function toTime(event: ArtistEvent): number {
   return new Date(event.startsAt).getTime();
 }
 
-export function ArtistEventsTabs({ events, onPressEvent, onFollow }: ArtistEventsTabsProps) {
+export function ArtistEventsTabs({
+  events,
+  onPressEvent,
+  isFollowing = false,
+  onFollow,
+}: ArtistEventsTabsProps) {
   // Pestaña seleccionada; al cambiarla, React vuelve a dibujar el componente
   const [activeTab, setActiveTab] = useState<Tab>('upcoming');
 
@@ -43,9 +49,12 @@ export function ArtistEventsTabs({ events, onPressEvent, onFollow }: ArtistEvent
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Este artista no tiene eventos próximos</Text>
             <Text style={styles.emptyText}>Te avisaremos cuando anuncie su próximo concierto.</Text>
-            <Pressable style={styles.followButton} onPress={onFollow}>
-              <Text style={styles.followButtonText}>Seguir al artista</Text>
-            </Pressable>
+                        {/* Si ya lo sigue, el botón sobra */}
+            {!isFollowing ? (
+              <Pressable style={styles.followButton} onPress={onFollow}>
+                <Text style={styles.followButtonText}>Seguir al artista</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : (
           <View style={styles.empty}>

@@ -9,6 +9,9 @@ export interface ArtistProfileHeaderProps {
   locationLabel: string; // Ciudad o zona aproximada, nunca la dirección exacta (PA Privacidad)
   averageRating: number | null; // null = aún sin valoraciones
   totalReviews: number;
+  followersCount?: number; // Solo el número, nunca quién sigue (PA Privacidad de los seguidores)
+  isFollowing?: boolean;
+  onToggleFollow?: () => void;
   isFavorite?: boolean;
   onBack?: () => void;
   onToggleFavorite?: () => void;
@@ -30,6 +33,9 @@ export function ArtistProfileHeader({
   locationLabel,
   averageRating,
   totalReviews,
+  followersCount,
+  isFollowing = false,
+  onToggleFollow,
   isFavorite = false,
   onBack,
   onToggleFavorite,
@@ -58,7 +64,17 @@ export function ArtistProfileHeader({
       )}
 
       <View style={styles.info}>
-        <Text style={styles.name}>{name}</Text>
+        <View style={styles.nameRow}>
+          <Text style={styles.name}>{name}</Text>
+          <Pressable
+            style={[styles.followButton, isFollowing && styles.followButtonActive]}
+            onPress={onToggleFollow}
+          >
+            <Text style={[styles.followButtonText, isFollowing && styles.followButtonTextActive]}>
+              {isFollowing ? '✓ Siguiendo' : '+ Seguir'}
+            </Text>
+          </Pressable>
+        </View>
 
         <View style={styles.genres}>
           {genres.map((genre) => (
@@ -70,17 +86,24 @@ export function ArtistProfileHeader({
 
         <Text style={styles.location}>⌖ {locationLabel}</Text>
 
-        {/* Sin valoraciones no se muestran 0 estrellas (PA Artista sin valoraciones) */}
-        {averageRating === null ? (
-          <View style={[styles.chip, styles.noRatingChip]}>
-            <Text style={styles.chipText}>Aún sin valoraciones</Text>
-          </View>
-        ) : (
-          <View style={styles.rating}>
-            <RatingStars rating={averageRating} />
-            <Text style={styles.ratingCount}>({totalReviews} valoraciones)</Text>
-          </View>
-        )}
+        <View style={styles.rating}>
+          {/* Sin valoraciones no se muestran 0 estrellas (PA Artista sin valoraciones) */}
+          {averageRating === null ? (
+            <View style={styles.chip}>
+              <Text style={styles.chipText}>Aún sin valoraciones</Text>
+            </View>
+          ) : (
+            <>
+              <RatingStars rating={averageRating} />
+              <Text style={styles.ratingCount}>({totalReviews} valoraciones)</Text>
+            </>
+          )}
+          {followersCount !== undefined ? (
+            <Text style={styles.ratingCount}>
+              · {followersCount} {followersCount === 1 ? 'seguidor' : 'seguidores'}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -136,7 +159,14 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 8,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   name: {
+    flexShrink: 1,
     fontSize: 24,
     fontWeight: '700',
     color: colors.text,
@@ -157,8 +187,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
   },
-  noRatingChip: {
-    alignSelf: 'flex-start',
+  followButton: {
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    backgroundColor: colors.accent,
+  },
+  followButtonActive: {
+    backgroundColor: colors.successBackground,
+  },
+  followButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.white,
+  },
+  followButtonTextActive: {
+    color: colors.success,
   },
   location: {
     fontSize: 13,
@@ -166,6 +210,7 @@ const styles = StyleSheet.create({
   },
   rating: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },
