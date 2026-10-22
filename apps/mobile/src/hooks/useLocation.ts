@@ -25,27 +25,27 @@ export function useLocation() {
     try {
       setStatus('loading');
 
-      // 1. Permiso en tiempo de ejecución.
+     
       const { status: permission } = await Location.requestForegroundPermissionsAsync();
       if (permission !== 'granted') {
         setStatus('denied');
         return;
       }
 
-      // 2. ¿Está encendido el GPS / servicios de ubicación del teléfono?
+     
       if (!(await Location.hasServicesEnabledAsync())) {
         setStatus('disabled');
         return;
       }
 
-      // 3. Primera posición, rápida, para pintar el mapa cuanto antes.
+      
       const first = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
       setCoords(toCoords(first));
       setStatus('granted');
 
-      // 4. Seguimiento: actualiza si te mueves más de 100 m.
+      
       subscription.current?.remove();
       subscription.current = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.Balanced, distanceInterval: 100 },
@@ -58,10 +58,10 @@ export function useLocation() {
 
   useEffect(() => {
     void start();
-    return () => subscription.current?.remove(); // al salir de la pantalla, deja de usar el GPS
+    return () => subscription.current?.remove(); 
   }, [start]);
 
-  // 5. Nombre de la ciudad (solo con la primera posición).
+ 
   useEffect(() => {
     if (!coords || geocoded.current) return;
     geocoded.current = true;

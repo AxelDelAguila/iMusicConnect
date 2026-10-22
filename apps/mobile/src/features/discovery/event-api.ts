@@ -1,0 +1,84 @@
+import { supabase } from '../../lib/supabase';
+import type { ArtistType } from './types';
+
+export interface EventInfo {
+  id: string;
+  title: string;
+  description: string | null;
+  venue_name: string | null;
+  address: string | null;
+  picture_url: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  ticket_url: string | null;
+  artist_profile_id: string | null;
+  venue_id: string | null;
+}
+
+export interface EventArtist {
+  id: string;
+  name: string;
+  type: ArtistType;
+  avatar_url: string | null;
+}
+
+export interface EventDetail {
+  event: EventInfo;
+  artists: EventArtist[];
+  venueName: string | null;
+  address: string | null;
+  city: string | null;
+}
+
+/** Ficha de un evento: datos, artistas que actúan y sala. */
+export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
+  const [eventRes, guestsRes] = await Promise.all([
+    supabase
+      .from('events')
+      .select(
+        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id',
+      )
+      .eq('id', eventId)
+      .single(),
+    supabase
+      .from('event_artists')
+      .select('artist_profile_id,position')
+      .eq('event_id', eventId)
+      .order('position', { ascending: true }),
+  ]);
+  if (eventRes.error) throw eventRes.error;
+  if (guestsRes.error) throw guestsRes.error;
+
+  const event = eventRes.data as EventInfo;
+
+  // Primero quien organiza el evento y después los invitados, por orden de cartel.
+  const artistIds = [
+    ...new Set([
+      ...(event.artist_profile_id ? [event.artist_profile_id] : []),
+      ...(guestsRes.data ?? []).map((row) => row.artist_profile_id as string),
+    ]),
+  ];
+
+  const [artistsRes, venueRes] = await Promise.all([
+    artistIds.length > 0
+      ? supabase.from('artist_profiles').select('id,name,type,avatar_url').in('id', artistIds)
+      : Promise.resolve({ data: [] as EventArtist[], error: null }),
+    event.venue_id
+      ? supabase.from('venues').select('name,address,city').eq('id', event.venue_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (artistsRes.error) throw artistsRes.error;
+  if (venueRes.error) throw venueRes.error;
+
+  const byId = new Map((artistsRes.data ?? []).map((a) => [a.id as string, a as EventArtist]));
+  const artists = artistIds.map((id) => byId.get(id)).filter((a): a is EventArtist => !!a);
+  const venue = venueRes.data as { name: string | null; address: string | null; city: string | null } | null;
+
+  return {
+    event,
+    artists,
+    venueName: event.venue_name ?? venue?.name ?? null,
+    address: event.address ?? venue?.address ?? null,
+    city: venue?.city ?? null,
+  };
+}

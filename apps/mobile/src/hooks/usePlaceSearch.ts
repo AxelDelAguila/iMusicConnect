@@ -23,7 +23,7 @@ function formatLabel(
   return unique.length > 0 ? unique.join(', ') : fallback;
 }
 
-/** Busca ciudades o direcciones con el geocodificador del sistema (sin API key). */
+
 export function usePlaceSearch() {
   const [results, setResults] = useState<Place[]>([]);
   const [state, setState] = useState<SearchState>('idle');
@@ -33,10 +33,9 @@ export function usePlaceSearch() {
     if (!text) return;
     setState('loading');
     try {
-      // 1. Texto -> coordenadas.
+      
       const found = (await Location.geocodeAsync(text)).slice(0, MAX_RESULTS);
 
-      // 2. Coordenadas -> nombre legible, para que el usuario distinga resultados.
       const places = await Promise.all(
         found.map(async ({ latitude, longitude }) => {
           const coords = { latitude, longitude };
