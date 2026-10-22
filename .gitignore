@@ -16,3 +16,9 @@ build/
 
 # Supabase local
 supabase/.temp
+
+# Visual Studio
+.vs/
+
+# Claude
+Claude outputs/
