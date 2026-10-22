@@ -3,11 +3,13 @@
 import type { ArtistProfileHeaderProps } from '../components/ArtistProfileHeader';
 import type { ArtistEvent } from '../types';
 
-type MockArtist = ArtistProfileHeaderProps & {
+export type MockArtist = ArtistProfileHeaderProps & {
   id: string;
   bio: string | null;
   events: ArtistEvent[];
+  isAvailable: boolean; // false = perfil eliminado o desactivado
 };
+
 // Fechas relativas a hoy, para que los eventos "próximos" sigan siéndolo con el tiempo
 function daysFromNow(days: number, hour: number, minute = 0): string {
   const date = new Date();
@@ -16,7 +18,7 @@ function daysFromNow(days: number, hour: number, minute = 0): string {
   return date.toISOString();
 }
 
-export const mockArtists: Record<'martaRivas' | 'duoCedro', MockArtist> = {
+export const mockArtists: Record<'martaRivas' | 'duoCedro' | 'luciaVega' | 'trioAlameda',  MockArtist> = {
   // Artista con valoraciones y eventos
   martaRivas: {
     id: 'marta-rivas',
@@ -27,6 +29,7 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro', MockArtist> = {
     averageRating: 4.8,
     totalReviews: 124,
     followersCount: 311, // Sin contar al usuario actual
+    isAvailable: true,
     bio:
       'Cantante y pianista de jazz con más de ocho años tocando en salas y eventos privados. ' +
       'Repertorio propio y versiones de soul, bossa nova y standards.',
@@ -85,7 +88,52 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro', MockArtist> = {
     averageRating: null,
     totalReviews: 0,
     followersCount: 0,
+    isAvailable: true,
     bio: null,
     events: [],
   },
+
+    luciaVega: {
+    id: 'lucia-vega',
+    name: 'Lucía Vega',
+    avatarUrl: null,
+    genres: ['Flamenco'],
+    locationLabel: 'Valladolid, zona sur',
+    averageRating: 4.6,
+    totalReviews: 38,
+    followersCount: 87,
+    isAvailable: true,
+    bio: 'Cantaora con raíces en Jerez. Flamenco tradicional y fusión con guitarra y cajón.',
+    events: [
+      {
+        id: 'e7',
+        title: 'Tablao — La Parra',
+        address: 'Calle Teresa Gil 8',
+        startsAt: daysFromNow(12, 21),
+      },
+    ],
+  },
+  // Perfil desactivado (PA Artista seguida que deja de estar disponible)
+  trioAlameda: {
+    id: 'trio-alameda',
+    name: 'Trío Alameda',
+    avatarUrl: null,
+    genres: ['Blues'],
+    locationLabel: 'Valladolid, zona oeste',
+    averageRating: null,
+    totalReviews: 0,
+    followersCount: 12,
+    isAvailable: false,
+    bio: null,
+    events: [],
+  },
+
+  
 };
+
+
+export const mockArtistList: MockArtist[] = Object.values(mockArtists);
+
+export function findMockArtist(id: string): MockArtist | undefined {
+  return mockArtistList.find((artist) => artist.id === id);
+}

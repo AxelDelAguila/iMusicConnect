@@ -1,28 +1,42 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { ConfirmSheet } from '../components/ConfirmSheet';
-import { Toast } from '../components/Toast';
-import { ArtistBioAndMedia } from '../features/artists/components/ArtistBioAndMedia';
-import { ArtistEventsTabs } from '../features/artists/components/ArtistEventsTabs';
-import { ArtistProfileHeader } from '../features/artists/components/ArtistProfileHeader';
-import { ArtistsActionBar } from '../features/artists/components/ArtistsActionBar';
-import { mockArtists } from '../features/artists/mocks/mockArtists';
-import { useFollows } from '../features/follows/FollowsContext';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ConfirmSheet } from '../../components/ConfirmSheet';
+import { Toast } from '../../components/Toast';
+import { ArtistBioAndMedia } from '../../features/artists/components/ArtistBioAndMedia';
+import { ArtistEventsTabs } from '../../features/artists/components/ArtistEventsTabs';
+import { ArtistProfileHeader } from '../../features/artists/components/ArtistProfileHeader';
+import { ArtistsActionBar } from '../../features/artists/components/ArtistsActionBar';
+import { findMockArtist } from '../../features/artists/mocks/mockArtists';
+import { useFollows } from '../../features/follows/FollowsContext';
+import { colors } from '../../theme/colors';
 
-// Vista previa temporal del perfil de artista con datos de prueba.
-// Cambia a mockArtists.duoCedro para ver el caso "Aún sin valoraciones".
-const artist = mockArtists.martaRivas;
+// Perfil de un artista. La ruta es /artist/<id>, p. ej. /artist/marta-rivas
+export default function ArtistProfileScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const artist = findMockArtist(id);
 
-export default function HomeScreen() {
   const { isFollowing, follow, unfollow } = useFollows();
-  const following = isFollowing(artist.id);
+  const following = isFollowing(id);
   const [toastVisible, setToastVisible] = useState(false);
   const [confirmUnfollowVisible, setConfirmUnfollowVisible] = useState(false);
 
+  // Provisional: la pantalla completa de "perfil no disponible" es parte de la UT del perfil
+  if (!artist || !artist.isAvailable) {
+    return (
+      <View style={styles.unavailable}>
+        <Text style={styles.unavailableText}>Este perfil no está disponible</Text>
+        <Pressable onPress={() => router.back()}>
+          <Text style={styles.unavailableLink}>Volver</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   // El botón cambia al instante, sin recargar el perfil (PA Seguir desde su perfil)
   function handleFollow() {
-    follow(artist.id);
+    follow(id);
     setToastVisible(true);
   }
 
@@ -37,12 +51,12 @@ export default function HomeScreen() {
   }
 
   function handleConfirmUnfollow() {
-    unfollow(artist.id);
+    unfollow(id);
     setConfirmUnfollowVisible(false);
   }
 
   function handleUndo() {
-    unfollow(artist.id);
+    unfollow(id);
     setToastVisible(false);
   }
 
@@ -56,6 +70,7 @@ export default function HomeScreen() {
           followersCount={(artist.followersCount ?? 0) + (following ? 1 : 0)}
           isFollowing={following}
           onToggleFollow={handleToggleFollow}
+          onBack={() => router.back()}
         />
         <ArtistBioAndMedia bio={artist.bio} />
         <ArtistEventsTabs
@@ -94,7 +109,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF1E4',
+    backgroundColor: colors.background,
   },
   content: {
     paddingBottom: 24,
@@ -105,5 +120,22 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     bottom: 96,
+  },
+  unavailable: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    backgroundColor: colors.background,
+  },
+  unavailableText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  unavailableLink: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.accent,
   },
 });
