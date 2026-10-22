@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 // (PA: el estado debe ser coherente en todas las pantallas donde aparezca la artista).
 // De momento se guarda solo en memoria; más adelante se conectará con Supabase.
 interface FollowsContextValue {
+  followedIds: string[];
   isFollowing: (artistId: string) => boolean;
   follow: (artistId: string) => void;
   unfollow: (artistId: string) => void;
@@ -11,10 +12,16 @@ interface FollowsContextValue {
 
 const FollowsContext = createContext<FollowsContextValue | null>(null);
 
-export function FollowsProvider({ children }: { children: ReactNode }) {
-  const [followedIds, setFollowedIds] = useState<string[]>([]);
+interface FollowsProviderProps {
+  children: ReactNode;
+  initialFollowedIds?: string[];
+}
+
+export function FollowsProvider({ children, initialFollowedIds = [] }: FollowsProviderProps) {
+  const [followedIds, setFollowedIds] = useState<string[]>(initialFollowedIds);
 
   const value: FollowsContextValue = {
+    followedIds,
     isFollowing: (artistId) => followedIds.includes(artistId),
     follow: (artistId) =>
       setFollowedIds((ids) => (ids.includes(artistId) ? ids : [...ids, artistId])),
