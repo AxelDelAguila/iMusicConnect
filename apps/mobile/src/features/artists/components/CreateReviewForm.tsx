@@ -1,30 +1,57 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, Button } from "react-native";
+import { View, Text, TextInput, Button, Alert } from "react-native";
 import { validateReview } from "../../reviews/reviewValidation";
+import { useCreateReview } from "../hooks/useCreateReview";
 
-export default function CreateReviewForm() {
+type CreateReviewFormProps = {
+    eventId: string;
+};
+
+export default function CreateReviewForm({ eventId }: CreateReviewFormProps) {
     const [rating, setRating] = useState<number>(0);
     const [comment, setComment] = useState<string>("");
+    const createReview = useCreateReview();
+    const saving = createReview.isPending;
 
+    const handlePublish = async () => {
+        if (saving) return;
 
-    const handlePublish = () => {
         const error = validateReview(rating, comment);
 
         if (error) {
-            alert(error)
+            Alert.alert("Error", error);
             return;
         }
 
-        alert("Reseña válida. Pendiente de guardar");
+        try {
+            await createReview.mutateAsync({
+                eventId,
+                rating,
+                comment
+            });
+
+            Alert.alert("Éxito", "Reseña publicada correctamente");
+
+            setRating(0);
+            setComment("");
+        } catch (error) {
+            Alert.alert(
+                "Error",
+                error instanceof Error
+                    ? error.message
+                    : "No se ha podido publicar la reseña"
+            );
+        }
     };
 
     const handleCancel = () => {
+        if (saving) return;
+
         setRating(0);
         setComment("");
     };
 
-
-    return(
+    return (
         <View>
             <Text>Deja tu reseña</Text>
 
@@ -36,37 +63,44 @@ export default function CreateReviewForm() {
                         key={star}
                         title={star <= rating ? "★" : "☆"}
                         onPress={() => setRating(star)}
+                        disabled={saving}
                     />
                 ))}
-        </View>
+            </View>
+
             <Text>Valoración seleccionada: {rating}</Text>
-        
-        <Text>Comentario (opcional):</Text>
-        <TextInput
-            value = {comment}
-            onChangeText = {setComment} 
-            placeholder = "Escribe tu opinión..."
-            multiline
-            maxLength = {2000}
-            style = {{
-                borderWidth: 1,
-                borderColor: 'gray',
-                padding: 10,
-                marginTop: 8,
-                minHeight: 100
-            }}
-        />
-        <Text>{comment.length}/2000 caracteres</Text>
+
+            <Text>Comentario (opcional):</Text>
+            <TextInput
+                value={comment}
+                onChangeText={setComment}
+                placeholder="Escribe tu opinión..."
+                multiline
+                maxLength={2000}
+                editable={!saving}
+                style={{
+                    borderWidth: 1,
+                    borderColor: "gray",
+                    padding: 10,
+                    marginTop: 8,
+                    minHeight: 100
+                }}
+            />
+
+            <Text>{comment.length}/2000 caracteres</Text>
+
             <View style={{ flexDirection: "row", marginTop: 20 }}>
                 <Button
                     title="Cancelar"
                     onPress={handleCancel}
+                    disabled={saving}
                 />
 
-            <Button
-                title="Publicar"
-                onPress={handlePublish}
-            />
+                <Button
+                    title={saving ? "Publicando..." : "Publicar"}
+                    onPress={handlePublish}
+                    disabled={saving}
+                />
             </View>
         </View>
     );
