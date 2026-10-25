@@ -1,12 +1,18 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, Button, Alert } from "react-native";
+import { View, Text, TextInput, Button, Alert, Platform } from "react-native";
 import { validateReview } from "../../reviews/reviewValidation";
 import { useCreateReview } from "../hooks/useCreateReview";
 
 type CreateReviewFormProps = {
     eventId: string;
 };
-
+const showMessage = (title: string, message: string) => {
+    if (Platform.OS === "web") {
+        window.alert(`${title}: ${message}`);
+    } else {
+        Alert.alert(title, message);
+    }
+};
 export default function CreateReviewForm({ eventId }: CreateReviewFormProps) {
     const [rating, setRating] = useState<number>(0);
     const [comment, setComment] = useState<string>("");
@@ -19,7 +25,7 @@ export default function CreateReviewForm({ eventId }: CreateReviewFormProps) {
         const error = validateReview(rating, comment);
 
         if (error) {
-            Alert.alert("Error", error);
+            showMessage("Error", error);
             return;
         }
 
@@ -30,12 +36,12 @@ export default function CreateReviewForm({ eventId }: CreateReviewFormProps) {
                 comment
             });
 
-            Alert.alert("Éxito", "Reseña publicada correctamente");
+            showMessage("Éxito", "Reseña publicada correctamente");
 
             setRating(0);
             setComment("");
         } catch (error) {
-            Alert.alert(
+            showMessage(
                 "Error",
                 error instanceof Error
                     ? error.message
