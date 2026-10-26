@@ -1,6 +1,7 @@
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../../theme/colors';
 import { RatingStars } from './RatingStars';
+import { FollowButton } from '../../follows/components/FollowButton';
 
 export interface ArtistProfileHeaderProps {
   name: string;
@@ -66,14 +67,7 @@ export function ArtistProfileHeader({
       <View style={styles.info}>
         <View style={styles.nameRow}>
           <Text style={styles.name}>{name}</Text>
-          <Pressable
-            style={[styles.followButton, isFollowing && styles.followButtonActive]}
-            onPress={onToggleFollow}
-          >
-            <Text style={[styles.followButtonText, isFollowing && styles.followButtonTextActive]}>
-              {isFollowing ? '✓ Siguiendo' : '+ Seguir'}
-            </Text>
-          </Pressable>
+          {onToggleFollow ? <FollowButton isFollowing={isFollowing} onPress={onToggleFollow} /> : null}
         </View>
 
         <View style={styles.genres}>
@@ -187,23 +181,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
   },
-  followButton: {
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    backgroundColor: colors.accent,
-  },
-  followButtonActive: {
-    backgroundColor: colors.successBackground,
-  },
-  followButtonText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  followButtonTextActive: {
-    color: colors.success,
-  },
+  
   location: {
     fontSize: 13,
     color: colors.textMuted,

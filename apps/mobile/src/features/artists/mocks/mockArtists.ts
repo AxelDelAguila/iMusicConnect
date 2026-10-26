@@ -8,7 +8,9 @@ export type MockArtist = ArtistProfileHeaderProps & {
   bio: string | null;
   events: ArtistEvent[];
   isAvailable: boolean; // false = perfil eliminado o desactivado
+  distanceKm: number;
 };
+export const mockSearchRadiusKm = 10;
 
 // Fechas relativas a hoy, para que los eventos "próximos" sigan siéndolo con el tiempo
 function daysFromNow(days: number, hour: number, minute = 0): string {
@@ -30,6 +32,7 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro' | 'luciaVega' | 'trio
     totalReviews: 124,
     followersCount: 311, // Sin contar al usuario actual
     isAvailable: true,
+    distanceKm: 3,
     bio:
       'Cantante y pianista de jazz con más de ocho años tocando en salas y eventos privados. ' +
       'Repertorio propio y versiones de soul, bossa nova y standards.',
@@ -89,6 +92,7 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro' | 'luciaVega' | 'trio
     totalReviews: 0,
     followersCount: 0,
     isAvailable: true,
+    distanceKm: 8,
     bio: null,
     events: [],
   },
@@ -103,6 +107,7 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro' | 'luciaVega' | 'trio
     totalReviews: 38,
     followersCount: 87,
     isAvailable: true,
+    distanceKm: 5,
     bio: 'Cantaora con raíces en Jerez. Flamenco tradicional y fusión con guitarra y cajón.',
     events: [
       {
@@ -124,6 +129,7 @@ export const mockArtists: Record<'martaRivas' | 'duoCedro' | 'luciaVega' | 'trio
     totalReviews: 0,
     followersCount: 12,
     isAvailable: false,
+    distanceKm: 6,
     bio: null,
     events: [],
   },
