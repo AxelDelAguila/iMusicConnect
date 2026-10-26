@@ -19,7 +19,7 @@ export interface ArtistMedia {
 export interface ArtistStats {
     followersCount: number;
     monthlyListeners?: number;
-    averageRating: number; 
+    averageRating: number | null; // null = aún sin valoraciones; no debe mostrarse 0 estrellas (PA Artista sin valoraciones)
     totalReviews: number;
 }
 
