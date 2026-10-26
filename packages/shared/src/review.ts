@@ -63,6 +63,38 @@ export interface AIReviewSummary {
   highlights: string[];
   areasForImprovement?: string[];
   generatedAt: string;
+  /** Nº de reseñas válidas en que se basó el resumen (PA 1001 y 1008) */
+  reviewCount: number;
+}
+
+/**
+ * Mínimo de reseñas CON COMENTARIO (contienen la opinión que la IA resuma)
+ * para poder generar un resumen. PA 1003.
+ */
+export const MIN_VALID_REVIEWS_FOR_SUMMARY = 3;
+
+/**
+ * Códigos de error tipados del endpoint de resumen.
+ * El cliente los usa para decidir el estado de la UI sin parsear mensajes.
+ */
+export type AIReviewSummaryErrorCode =
+  | 'UNAUTHORIZED'         // token inválido o ausente
+  | 'TARGET_NOT_FOUND'     // el evento/álbum/track no existe
+  | 'NO_REVIEWS'           // PA 1006: 0 reseñas -> la UI oculta el botón
+  | 'INSUFFICIENT_REVIEWS' // PA 1003: menos de MIN_VALID_REVIEWS_FOR_SUMMARY
+  | 'AI_UNAVAILABLE';      // PA 1007: fallo del proveedor de IA
+
+/**
+ * GET /api/review-summary/:targetType/:targetId/status
+ * El cliente lo consulta al montar la ficha para decidir si el botón
+ * "Resumen de opiniones" se muestra, se deshabilita o se oculta.
+ */
+export interface AIReviewSummaryStatusDTO {
+  targetType: ReviewTargetType;
+  targetId: string;
+  /** Reseñas CON comentario válido disponible para resumir */
+  validReviewCount: number;
+  canGenerate: boolean;
 }
 
 /**

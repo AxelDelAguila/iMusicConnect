@@ -13,6 +13,10 @@ const PORT = process.env.PORT || 4000;
 app.use(cors());
 app.use(express.json());
 
+// Feature: Overview de IA (Resumen de opiniones)
+import { aiRouter } from './routes/ai.js';
+app.use('/api', aiRouter);
+
 // Ruta principal de prueba
 app.get('/', (req: Request, res: Response) => {
   res.json({
