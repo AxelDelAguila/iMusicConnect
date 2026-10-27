@@ -1,16 +1,17 @@
-/*import { supabase } from '@/supabase';
-import { ArtistDetailDTO } from '@imusicconect/shared';
+import { supabase } from '@/lib/supabase';
+import { ArtistDetailDTO } from '@imusicconnect/shared';
 
 export const artistsService = {
   /**
    * Consulta los datos del perfil de un artista por su identificador único (UUID).
-   *//*
+   */
   async getArtistById(artistId: string): Promise<ArtistDetailDTO> {
+    // .maybeSingle(): devuelve data = null si no hay fila, en vez de lanzar PGRST116
     const { data, error } = await supabase
       .from('artist_profiles')
       .select('*')
       .eq('id', artistId)
-      .single();
+      .maybeSingle();
 
     if (error) {
       throw new Error(`Error al obtener el perfil del artista: ${error.message}`);
@@ -41,4 +42,4 @@ export const artistsService = {
       mediaSamples: [],
     };
   },
-};*/
+};
