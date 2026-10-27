@@ -1,0 +1,13 @@
+# Saltos de línea LF en el repo para todo el equipo (evita diffs enormes por CRLF en Windows)
+* text=auto eol=lf
+
+# Binarios: nunca convertir
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.mp4 binary

@@ -23,6 +23,7 @@ export default function RootLayout() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="index" options={{ title: 'Mis artistas' }} />
           <Stack.Screen name="artist/[id]/new-post" options={{ title: 'Nueva publicación', presentation: 'modal' }} />
+          <Stack.Screen name="events/new" options={{ title: 'Nuevo evento', presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="login" options={{ title: 'Iniciar sesión' }} />

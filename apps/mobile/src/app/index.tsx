@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { ActivityIndicator, Button, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { signOut } from '@/features/auth/api/sign-in';
@@ -21,12 +21,16 @@ export default function HomeScreen() {
         renderItem={({ item }) => (
           <View style={styles.row}>
             <Text style={styles.name}>{item.name} ({item.role})</Text>
-            <Link href={{ pathname: '/artist/[id]/new-post', params: { id: item.id } }}>
+            {/* Ruta de F1 (feature/artistaCreaPublicacion): no existe en esta rama hasta el merge */}
+            <Link href={`/artist/${item.id}/new-post` as Href}>
               <Text style={styles.link}>Nueva publicación</Text>
             </Link>
           </View>
         )}
       />
+      <Link href="/events/new" asChild>
+        <Button title="Crear evento" />
+      </Link>
       <Button title="Cerrar sesión" onPress={signOut} />
     </View>
   );
