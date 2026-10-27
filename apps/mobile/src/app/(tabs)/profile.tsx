@@ -15,30 +15,42 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <Text style={styles.title}>Perfil</Text>
-      <Text style={styles.subtitle}>Mis artistas</Text>
 
-      {artists.isLoading ? (
-        <ActivityIndicator style={{ marginTop: 16 }} />
+      {!session ? (
+        <View style={styles.guest}>
+          <Text style={styles.muted}>Inicia sesión para publicar y crear eventos con tus artistas o salas.</Text>
+          <Link href="/login" asChild>
+            <Button title="Iniciar sesión" color={colors.accent} />
+          </Link>
+        </View>
       ) : (
-        <FlatList
-          data={artists.data}
-          keyExtractor={(a) => a.id}
-          ListEmptyComponent={<Text style={styles.muted}>No eres miembro de ningún artista.</Text>}
-          renderItem={({ item }) => (
-            <View style={styles.row}>
-              <Text style={styles.name}>{item.name} ({item.role})</Text>
-              <Link href={`/artist/${item.id}/new-post` as Href}>
-                <Text style={styles.link}>Nueva publicación</Text>
-              </Link>
-            </View>
-          )}
-        />
-      )}
+        <>
+          <Text style={styles.subtitle}>Mis artistas</Text>
 
-      <Link href="/events/new" asChild>
-        <Button title="Crear evento" color={colors.accent} />
-      </Link>
-      <Button title="Cerrar sesión" onPress={signOut} color={colors.textMuted} />
+          {artists.isLoading ? (
+            <ActivityIndicator style={{ marginTop: 16 }} />
+          ) : (
+            <FlatList
+              data={artists.data}
+              keyExtractor={(a) => a.id}
+              ListEmptyComponent={<Text style={styles.muted}>No eres miembro de ningún artista.</Text>}
+              renderItem={({ item }) => (
+                <View style={styles.row}>
+                  <Text style={styles.name}>{item.name} ({item.role})</Text>
+                  <Link href={`/artist/${item.id}/new-post` as Href}>
+                    <Text style={styles.link}>Nueva publicación</Text>
+                  </Link>
+                </View>
+              )}
+            />
+          )}
+
+          <Link href="/events/new" asChild>
+            <Button title="Crear evento" color={colors.accent} />
+          </Link>
+          <Button title="Cerrar sesión" onPress={signOut} color={colors.textMuted} />
+        </>
+      )}
     </SafeAreaView>
   );
 }
@@ -51,4 +63,5 @@ const styles = StyleSheet.create({
   name: { fontWeight: '600', color: colors.text },
   link: { color: colors.accent },
   muted: { color: colors.textMuted },
+  guest: { gap: 12, marginTop: 8 },
 });

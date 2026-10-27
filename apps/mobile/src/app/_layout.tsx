@@ -24,14 +24,19 @@ export default function RootLayout() {
       <FollowsProvider initialFollowedIds={mockInitialFollowedIds}>
         <StatusBar style="dark" />
         <Stack>
+          {/* Públicas: la app abre directamente en las pestañas */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
+
+          {/* Requieren sesión (RLS): publicar y crear eventos */}
           <Stack.Protected guard={!!session}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="artist/[id]/new-post" options={{ title: 'Nueva publicación', presentation: 'modal' }} />
             <Stack.Screen name="events/new" options={{ title: 'Nuevo evento', presentation: 'modal' }} />
           </Stack.Protected>
+
+          {/* Login como modal desde Perfil; al iniciar sesión se cierra solo */}
           <Stack.Protected guard={!session}>
-            <Stack.Screen name="login" options={{ title: 'Iniciar sesión' }} />
+            <Stack.Screen name="login" options={{ title: 'Iniciar sesión', presentation: 'modal' }} />
           </Stack.Protected>
         </Stack>
       </FollowsProvider>
