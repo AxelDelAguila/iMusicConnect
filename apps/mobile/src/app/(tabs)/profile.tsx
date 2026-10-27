@@ -1,0 +1,54 @@
+import { Link, type Href } from 'expo-router';
+import { ActivityIndicator, Button, FlatList, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { signOut } from '@/features/auth/api/sign-in';
+import { useSession } from '@/features/auth/api/use-session';
+import { useMyArtists } from '@/features/artists/api/get-my-artists';
+import { colors } from '@/theme/colors';
+
+// Provisional: gestión de los artistas del usuario (publicar, crear evento) y cierre de sesión.
+export default function ProfileScreen() {
+  const { session } = useSession();
+  const artists = useMyArtists(session?.user.id);
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <Text style={styles.title}>Perfil</Text>
+      <Text style={styles.subtitle}>Mis artistas</Text>
+
+      {artists.isLoading ? (
+        <ActivityIndicator style={{ marginTop: 16 }} />
+      ) : (
+        <FlatList
+          data={artists.data}
+          keyExtractor={(a) => a.id}
+          ListEmptyComponent={<Text style={styles.muted}>No eres miembro de ningún artista.</Text>}
+          renderItem={({ item }) => (
+            <View style={styles.row}>
+              <Text style={styles.name}>{item.name} ({item.role})</Text>
+              <Link href={`/artist/${item.id}/new-post` as Href}>
+                <Text style={styles.link}>Nueva publicación</Text>
+              </Link>
+            </View>
+          )}
+        />
+      )}
+
+      <Link href="/events/new" asChild>
+        <Button title="Crear evento" color={colors.accent} />
+      </Link>
+      <Button title="Cerrar sesión" onPress={signOut} color={colors.textMuted} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 20, gap: 12, backgroundColor: colors.background },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text },
+  subtitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border },
+  name: { fontWeight: '600', color: colors.text },
+  link: { color: colors.accent },
+  muted: { color: colors.textMuted },
+});
