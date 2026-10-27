@@ -62,7 +62,7 @@ export default function FollowingScreen() {
         renderItem={({ item }) => (
           <FollowedArtistCard
             artist={item}
-            onPress={() => router.push({ pathname: '/artist/[id]', params: { id: item.id } })}
+            onPress={() => router.push({ pathname: '/artists/[id]', params: { id: item.id } })}
           />
         )}
       />

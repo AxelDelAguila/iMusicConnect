@@ -58,7 +58,7 @@ export default function NearbyScreen() {
             artist={item}
             isFollowing={isFollowing(item.id)}
             onToggleFollow={() => handleToggleFollow(item)}
-            onPress={() => router.push({ pathname: '/artist/[id]', params: { id: item.id } })}
+            onPress={() => router.push({ pathname: '/artists/[id]', params: { id: item.id } })}
           />
         )}
       />
