@@ -28,6 +28,9 @@ export default function HomeScreen() {
           </View>
         )}
       />
+      <Link href="/map" asChild>
+        <Button title="Mapa" />
+      </Link>
       <Link href="/events/new" asChild>
         <Button title="Crear evento" />
       </Link>

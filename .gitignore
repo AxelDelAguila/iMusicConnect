@@ -6,9 +6,9 @@ node_modules/
 .expo/
 dist/
 
-# Environment variables
+# Environment variables (los .env.example sí se versionan)
 .env*
-.env*.local
+!.env.example
 
 # Build outputs
 build/
@@ -16,3 +16,9 @@ build/
 
 # Supabase local
 supabase/.temp
+
+# Visual Studio
+.vs/
+
+# Claude
+Claude outputs/
