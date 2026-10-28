@@ -29,7 +29,7 @@ import { colors } from '@/theme/colors';
 // (FollowsContext) y la UI de seguir: toast con "Deshacer" y confirmación
 // para dejar de seguir. Cuando el estado de siguiendo venga ya del servidor
 // (DTO isFollowing / stats.followersCount), se podrá retirar esta vía de mocks.
-const USE_MOCKS = false;
+const USE_MOCKS = true;
 
 export default function ArtistProfileScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
