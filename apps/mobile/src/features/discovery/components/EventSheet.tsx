@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import CreateReviewForm from '../../artists/components/CreateReviewForm';
 import {
   ActivityIndicator,
   Image,
@@ -65,7 +67,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
   const { detail, status, retry } = useEventDetail(point.entityId);
   const event = detail?.event;
   const ticketUrl = event?.ticket_url && isWebUrl(event.ticket_url) ? event.ticket_url : null;
-
+  const [showReviewForm, setShowReviewForm] = useState(false);
   // Cabecera: la vista resumida del evento, siempre visible.
   const header = (
     <View style={styles.header}>
@@ -125,6 +127,20 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
           <Text style={styles.section}>Lugar</Text>
           <Text style={styles.itemTitle}>{detail.venueName ?? 'Sala por confirmar'}</Text>
           {detail.address ? <Text style={styles.muted}>{detail.address}</Text> : null}
+          <Pressable
+            style={styles.reviewButton}
+            onPress={() => setShowReviewForm(true)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.reviewButtonText}>Dejar reseña</Text>
+          </Pressable>
+          {showReviewForm && (
+            <CreateReviewForm
+              eventId={point.entityId}
+             onCancel={() => setShowReviewForm(false)}
+              onSuccess={() => setShowReviewForm(false)}
+            />
+          )}
         </ScrollView>
       )}
     </BottomSheet>
@@ -157,4 +173,16 @@ const styles = StyleSheet.create({
   artistPlaceholder: { backgroundColor: PIN_COLORS.artist, alignItems: 'center', justifyContent: 'center' },
   note: { color: PIN_COLORS.artistIcon, fontSize: 20 },
   itemTitle: { fontSize: 14, fontWeight: '600', color: '#1F2430' },
+  reviewButton: {
+    backgroundColor: '#2F2F3A',
+    borderRadius: 24,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  reviewButtonText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '600',
+},
 });
