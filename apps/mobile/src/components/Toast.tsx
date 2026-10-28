@@ -2,6 +2,14 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
 
+// Contenido de un mensaje, para guardarlo en el estado de una pantalla
+export interface ToastMessage {
+  message: string;
+  actionLabel: string;
+  onAction: () => void;
+  variant: 'info' | 'error';
+}
+
 interface ToastProps {
   visible: boolean;
   message: string;
@@ -9,10 +17,19 @@ interface ToastProps {
   onAction?: () => void;
   onHide: () => void;
   durationMs?: number;
+  variant?: 'info' | 'error';
 }
 
 // Mensaje breve que aparece abajo y se oculta solo tras unos segundos
-export function Toast({ visible, message, actionLabel, onAction, onHide, durationMs = 4000 }: ToastProps) {
+export function Toast({
+  visible,
+  message,
+  actionLabel,
+  onAction,
+  onHide,
+  durationMs = 4000,
+  variant = 'info',
+}: ToastProps) {
   useEffect(() => {
     if (!visible) {
       return;
@@ -27,7 +44,7 @@ export function Toast({ visible, message, actionLabel, onAction, onHide, duratio
   }
 
   return (
-    <View style={styles.toast}>
+    <View style={[styles.toast, variant === 'error' && styles.toastError]}>
       <Text style={styles.message}>{message}</Text>
       {actionLabel ? (
         <Pressable onPress={onAction}>
@@ -47,6 +64,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
+  },
+  toastError: {
+    backgroundColor: colors.error,
   },
   message: {
     flex: 1,
