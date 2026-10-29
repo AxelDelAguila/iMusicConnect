@@ -86,7 +86,10 @@ async function withNvidia(input: GenerateSummaryInput): Promise<ProviderOutput> 
           { role: 'user', content: buildUserPrompt(input.reviews) },
         ],
       }),
-      signal: AbortSignal.timeout(60_000), // free tier: si tarda más, mejor reintentar luego
+      // El free tier de NIM sirve el modelo muy throttled (~1 token/s primer
+      // intento: 2-3 min por respuesta medidas con curl). Si aborta antes,
+      // se registra la llamada y la respuesta queda en la caché del service.
+      signal: AbortSignal.timeout(300_000),
     });
   } catch {
     throw new AIError('AI_UNAVAILABLE', 503, 'No se ha podido generar el resumen, inténtalo más tarde');
