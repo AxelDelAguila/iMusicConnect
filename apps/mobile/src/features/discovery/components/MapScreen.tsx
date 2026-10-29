@@ -216,6 +216,7 @@ export function MapScreen() {
         onClose={() => setSearchOpen(false)}
         onSelectPlace={selectPlace}
         onUseMyLocation={recenter}
+        near={coords ?? undefined}
       />
       <FiltersModal
         visible={filtersOpen}

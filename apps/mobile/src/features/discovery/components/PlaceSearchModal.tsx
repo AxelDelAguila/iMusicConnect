@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,17 +12,34 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePlaceSearch, type Place } from '../../../hooks/usePlaceSearch';
+import type { Coordinates } from '../types';
 
 interface Props {
   visible: boolean;
   onClose: () => void;
   onSelectPlace: (place: Place) => void;
   onUseMyLocation: () => void;
+  /** Ubicación del usuario: las sugerencias cercanas salen primero. */
+  near?: Coordinates;
 }
 
-export function PlaceSearchModal({ visible, onClose, onSelectPlace, onUseMyLocation }: Props) {
+const MIN_QUERY_LENGTH = 2;
+const SEARCH_DEBOUNCE_MS = 350;
+
+export function PlaceSearchModal({ visible, onClose, onSelectPlace, onUseMyLocation, near }: Props) {
   const [query, setQuery] = useState('');
   const { results, state, search, clear } = usePlaceSearch();
+
+  // Sugerencias mientras se escribe: espera a que el usuario pare un momento
+  // para no lanzar una búsqueda por cada tecla.
+  useEffect(() => {
+    if (query.trim().length < MIN_QUERY_LENGTH) {
+      clear();
+      return;
+    }
+    const timer = setTimeout(() => void search(query, near), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query, near, search, clear]);
 
   const close = () => {
     setQuery('');
@@ -45,7 +62,7 @@ export function PlaceSearchModal({ visible, onClose, onSelectPlace, onUseMyLocat
               autoFocus
               autoCorrect={false}
               returnKeyType="search"
-              onSubmitEditing={() => void search(query)}
+              onSubmitEditing={() => void search(query, near)}
             />
             <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Cerrar">
               <Text style={styles.close}>Cancelar</Text>
