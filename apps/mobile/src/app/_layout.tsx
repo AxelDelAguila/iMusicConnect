@@ -4,7 +4,6 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { useSession } from '@/features/auth/api/use-session';
 import { FollowsProvider } from '@/features/follows/FollowsContext';
-import { mockInitialFollowedIds } from '@/features/follows/mocks/mockFollows';
 import { AppProvider } from '@/providers/app-provider';
 
 export default function RootLayout() {
@@ -20,8 +19,8 @@ export default function RootLayout() {
 
   return (
     <AppProvider>
-      {/* Seguimientos compartidos entre pantallas (de momento en memoria con mocks) */}
-      <FollowsProvider initialFollowedIds={mockInitialFollowedIds}>
+      {/* Seguimientos compartidos entre pantallas (guardados en la cuenta del usuario) */}
+      <FollowsProvider>
         <StatusBar style="dark" />
         <Stack>
           {/* Públicas: la app abre directamente en las pestañas */}

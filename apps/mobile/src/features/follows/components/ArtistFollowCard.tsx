@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../../theme/colors';
 import { getInitials } from '../../artists/components/ArtistProfileHeader';
-import type { MockArtist } from '../../artists/mocks/mockArtists';
 import { FollowButton } from './FollowButton';
 
 interface ArtistFollowCardProps {
-  artist: MockArtist;
+  name: string;
+  info: string; // p. ej. "Solista · Valencia · a unos 3 km"
   isFollowing: boolean;
   onToggleFollow: () => void;
   onPress: () => void;
@@ -13,17 +13,15 @@ interface ArtistFollowCardProps {
 
 // Tarjeta de artista con botón de seguir, para "Cerca de mí", búsqueda o eventos
 // (PA Seguir a una artista desde resultados o un evento)
-export function ArtistFollowCard({ artist, isFollowing, onToggleFollow, onPress }: ArtistFollowCardProps) {
+export function ArtistFollowCard({ name, info, isFollowing, onToggleFollow, onPress }: ArtistFollowCardProps) {
   return (
     <Pressable style={styles.card} onPress={onPress}>
       <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{getInitials(artist.name)}</Text>
+        <Text style={styles.avatarText}>{getInitials(name)}</Text>
       </View>
       <View style={styles.details}>
-        <Text style={styles.name}>{artist.name}</Text>
-        <Text style={styles.info}>
-          {artist.genres.join(' · ')} · a unos {artist.distanceKm} km
-        </Text>
+        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.info}>{info}</Text>
       </View>
       <FollowButton isFollowing={isFollowing} onPress={onToggleFollow} size="small" />
     </Pressable>
