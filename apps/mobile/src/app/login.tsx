@@ -5,6 +5,7 @@ import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useToast } from '@/components/ToastProvider';
 import { signInWithPassword } from '@/features/auth/api/sign-in';
 import { getLoginError, type LoginError } from '@/features/auth/login-errors';
+import { isValidEmail } from '@/features/auth/validate-email';
 
 // Pantalla "Iniciar sesión" (UT login). Se abre como modal desde Perfil o al intentar
 // seguir a una artista sin sesión (UT 909): en ese caso llega con ?from=follow.
@@ -20,6 +21,12 @@ export default function LoginScreen() {
   const canSubmit = email.trim() !== '' && password !== '' && !loading;
 
   const onSubmit = async () => {
+    // PA Correo mal formado: se avisa sin llegar a contactar con Supabase
+    if (!isValidEmail(email)) {
+      setError({ message: 'Introduce un correo válido', showCreateAccount: false });
+      return;
+    }
+
     setError(null);
     setLoading(true);
     try {
