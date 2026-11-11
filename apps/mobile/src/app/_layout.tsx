@@ -26,7 +26,10 @@ export default function RootLayout() {
           {/* Públicas: la app abre directamente en las pestañas */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
-
+          <Stack.Screen
+            name="users/[id]"
+            options={{ title: 'Perfil de usuario' }}
+          />
           {/* Requieren sesión (RLS): publicar y crear eventos */}
           <Stack.Protected guard={!!session}>
             <Stack.Screen name="artist/[id]/new-post" options={{ title: 'Nueva publicación', presentation: 'modal' }} />
