@@ -15,6 +15,8 @@ export interface MapPoint {
   longitude: number;
   /** Distancia en km desde el centro de la búsqueda. */
   distanceKm: number;
+  /** Inicio del evento (ISO). null en artistas. */
+  startsAt: string | null;
 }
 
 export interface Coordinates {
@@ -25,4 +27,8 @@ export interface Coordinates {
 export interface MapFilters {
   artistType: ArtistTypeFilter;
   radiusKm: number;
+  /** Primer día del rango (medianoche local). null = cualquier fecha. */
+  dateFrom: Date | null;
+  /** Último día del rango, incluido. null = solo el día de `dateFrom`. */
+  dateTo: Date | null;
 }

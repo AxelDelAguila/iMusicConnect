@@ -41,6 +41,7 @@ function toMapPoint(row: NearbyRow): MapPoint {
     latitude: row.latitude,
     longitude: row.longitude,
     distanceKm: row.distance_km,
+    startsAt: row.starts_at,
   };
 }
 
