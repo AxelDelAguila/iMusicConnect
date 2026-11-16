@@ -10,11 +10,11 @@
  *     generated_at) se devuelve sin llamar a la IA       -> PA 1008 (coste)
  *  5. Genera, guarda (upsert) y devuelve
  */
-import {
-  AIReviewSummary,
-  MIN_VALID_REVIEWS_FOR_SUMMARY,
-  ReviewTargetType,
-} from '@imusicconnect/shared';
+import sharedPkg, { type AIReviewSummary, type ReviewTargetType } from '@imusicconnect/shared';
+
+// Valor runtime: los imports nombrados de valores fallan con shared en CommonJS
+// (detecion de exports de cjs-module-lexer), por eso se toma del import por defecto.
+const { MIN_VALID_REVIEWS_FOR_SUMMARY } = sharedPkg;
 import { AIError } from '../lib/errors.js';
 import { sbGet, sbUpsert } from '../lib/supabase.js';
 import { generateSummaryFromReviews } from './aiProvider.js';
