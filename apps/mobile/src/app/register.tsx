@@ -62,8 +62,8 @@ export default function RegisterScreen() {
       showToast(`¡Bienvenido/a, ${username.trim()}!`);
       router.dismissTo('/');
     } else {
-      // Con "Confirm email" activado en Supabase, la sesión no se inicia hasta confirmar el correo
-      setNotice(`Te hemos enviado un correo a ${email.trim()} para confirmar tu cuenta.`);
+      // "Confirm email" activado en Supabase: la sesión no se inicia hasta confirmar el correo
+      setNotice(`¡Bienvenido/a, ${username.trim()}! Te hemos enviado un correo a ${email.trim()} para confirmar tu cuenta.`);
     }
   };
 
