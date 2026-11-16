@@ -10,7 +10,10 @@ function isInvalidCredentials(error: unknown): boolean {
   const e = error as { code?: string; message?: string } | null;
   return e?.code === 'invalid_credentials' || e?.message === 'Invalid login credentials';
 }
-
+function isEmailNotConfirmed(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null;
+  return e?.code === 'email_not_confirmed' || e?.message === 'Email not confirmed';
+}
 // Traduce el error de Supabase al iniciar sesión a un mensaje para el usuario
 export async function getLoginError(error: unknown, email: string): Promise<LoginError> {
   if (isInvalidCredentials(error)) {
