@@ -1,2 +1,2 @@
-export * from './review';
-export * from './artists';
+export * from './review.js';
+export * from './artists.js';
