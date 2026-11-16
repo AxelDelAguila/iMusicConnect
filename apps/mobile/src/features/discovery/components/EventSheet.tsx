@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CreateReviewForm from '../../artists/components/CreateReviewForm';
+import ReviewSummaryCard from '../../ai-summary/components/ReviewSummaryCard';
 import {
   ActivityIndicator,
   Image,
@@ -127,6 +128,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
           <Text style={styles.section}>Lugar</Text>
           <Text style={styles.itemTitle}>{detail.venueName ?? 'Sala por confirmar'}</Text>
           {detail.address ? <Text style={styles.muted}>{detail.address}</Text> : null}
+          <ReviewSummaryCard targetType='event' targetId={point.entityId} />
           <Pressable
             style={styles.reviewButton}
             onPress={() => setShowReviewForm(true)}
