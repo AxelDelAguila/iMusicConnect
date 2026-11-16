@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
 import { useToast } from '@/components/ToastProvider';
 import { signUp } from '@/features/auth/api/sign-up';
+import { getSignUpError, type SignUpError } from '@/features/auth/signup-errors';
 import { isValidEmail } from '@/features/auth/validate-email';
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -15,7 +16,7 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SignUpError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -30,15 +31,15 @@ export default function RegisterScreen() {
   const onSubmit = async () => {
     // Comprobaciones antes de contactar con Supabase (los textos se ajustarán en sus PA)
     if (!isValidEmail(email)) {
-      setError('Introduce un correo válido');
+      setError({ message: 'Introduce un correo válido', showLogin: false });
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`);
+      setError({ message: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`, showLogin: false });
       return;
     }
     if (password !== repeatPassword) {
-      setError('Las contraseñas no coinciden');
+      setError({ message: 'Las contraseñas no coinciden', showLogin: false });
       return;
     }
 
@@ -48,8 +49,9 @@ export default function RegisterScreen() {
     let hasSession: boolean;
     try {
       ({ hasSession } = await signUp({ username, email, password }));
-    } catch {
-      setError('No se ha podido crear la cuenta. Inténtalo de nuevo.');
+    } catch (e) {
+      // No se crea la cuenta; el formulario conserva lo escrito
+      setError(getSignUpError(e));
       setLoading(false);
       return;
     }
@@ -72,7 +74,20 @@ export default function RegisterScreen() {
       <TextInput style={styles.input} placeholder="Contraseña (mínimo 8 caracteres)" secureTextEntry value={password} onChangeText={setPassword} />
       <TextInput style={styles.input} placeholder="Repetir contraseña" secureTextEntry value={repeatPassword} onChangeText={setRepeatPassword} />
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && (
+        <Text style={styles.error}>
+          {error.message}
+          {/* PA Correo ya registrado: enlace para iniciar sesión */}
+          {error.showLogin ? (
+            <>
+              {'. '}
+              <Link href="/login" replace style={styles.link}>
+                Iniciar sesión
+              </Link>
+            </>
+          ) : null}
+        </Text>
+      )}
       {notice && <Text style={styles.notice}>{notice}</Text>}
       <Button title={loading ? 'Creando cuenta…' : 'Crear cuenta'} onPress={onSubmit} disabled={!canSubmit} />
     </ScrollView>
@@ -83,5 +98,6 @@ const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 16, gap: 12, justifyContent: 'center' },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12 },
   error: { color: '#c00' },
+  link: { fontWeight: '700', textDecorationLine: 'underline' },
   notice: { color: '#1b5e20' },
 });

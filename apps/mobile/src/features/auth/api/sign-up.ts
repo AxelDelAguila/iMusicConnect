@@ -17,5 +17,12 @@ export async function signUp({ username, email, password }: SignUpInput): Promis
     options: { data: { username: username.trim() } },
   });
   if (error) throw error;
+
+  // Con "Confirm email" activado, si el correo ya tiene cuenta Supabase no da error
+  // (para no revelarlo): devuelve un usuario sin identidades. Lo tratamos como "ya registrado".
+  if (data.user && data.user.identities?.length === 0) {
+    throw { code: 'user_already_exists' };
+  }
+
   return { hasSession: data.session !== null };
 }
