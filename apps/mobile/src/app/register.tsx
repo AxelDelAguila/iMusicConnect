@@ -1,6 +1,6 @@
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { Button, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { Button, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { useToast } from '@/components/ToastProvider';
 import { signUp } from '@/features/auth/api/sign-up';
@@ -19,16 +19,26 @@ export default function RegisterScreen() {
   const [error, setError] = useState<SignUpError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Pasa a true la primera vez que se pulsa "Crear cuenta": desde entonces se marcan los campos vacíos
+  const [triedSubmit, setTriedSubmit] = useState(false);
 
-  // El botón solo se puede pulsar con todos los campos rellenados
-  const canSubmit =
-    username.trim() !== '' &&
-    email.trim() !== '' &&
-    password !== '' &&
-    repeatPassword !== '' &&
-    !loading;
+  // Qué campos están vacíos (se recalcula con cada letra que se escribe)
+  const empty = {
+    username: username.trim() === '',
+    email: email.trim() === '',
+    password: password === '',
+    repeatPassword: repeatPassword === '',
+  };
 
   const onSubmit = async () => {
+    // PA Campos vacíos: no se crea la cuenta y cada campo vacío se marca en rojo
+    setTriedSubmit(true);
+    if (empty.username || empty.email || empty.password || empty.repeatPassword) {
+      setError(null);
+      setNotice(null);
+      return;
+    }
+
     // Comprobaciones antes de contactar con Supabase (los textos se ajustarán en sus PA)
     if (!isValidEmail(email)) {
       setError({ message: 'Introduce un correo válido', showLogin: false });
@@ -69,10 +79,10 @@ export default function RegisterScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <TextInput style={styles.input} placeholder="Nombre de usuario" autoCapitalize="none" autoCorrect={false} value={username} onChangeText={setUsername} />
-      <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Contraseña (mínimo 8 caracteres)" secureTextEntry value={password} onChangeText={setPassword} />
-      <TextInput style={styles.input} placeholder="Repetir contraseña" secureTextEntry value={repeatPassword} onChangeText={setRepeatPassword} />
+      <RequiredInput showRequired={triedSubmit && empty.username} placeholder="Nombre de usuario" autoCapitalize="none" autoCorrect={false} value={username} onChangeText={setUsername} />
+      <RequiredInput showRequired={triedSubmit && empty.email} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
+      <RequiredInput showRequired={triedSubmit && empty.password} placeholder="Contraseña (mínimo 8 caracteres)" secureTextEntry value={password} onChangeText={setPassword} />
+      <RequiredInput showRequired={triedSubmit && empty.repeatPassword} placeholder="Repetir contraseña" secureTextEntry value={repeatPassword} onChangeText={setRepeatPassword} />
 
       {error && (
         <Text style={styles.error}>
@@ -89,14 +99,26 @@ export default function RegisterScreen() {
         </Text>
       )}
       {notice && <Text style={styles.notice}>{notice}</Text>}
-      <Button title={loading ? 'Creando cuenta…' : 'Crear cuenta'} onPress={onSubmit} disabled={!canSubmit} />
+      <Button title={loading ? 'Creando cuenta…' : 'Crear cuenta'} onPress={onSubmit} disabled={loading} />
     </ScrollView>
+  );
+}
+
+// Campo de texto obligatorio: si showRequired es true, el borde se pone rojo y aparece el mensaje debajo
+function RequiredInput({ showRequired, ...inputProps }: TextInputProps & { showRequired: boolean }) {
+  return (
+    <View style={styles.field}>
+      <TextInput style={[styles.input, showRequired && styles.inputError]} {...inputProps} />
+      {showRequired && <Text style={styles.error}>Este campo es obligatorio</Text>}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, padding: 16, gap: 12, justifyContent: 'center' },
+  field: { gap: 4 },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12 },
+  inputError: { borderColor: '#c00' },
   error: { color: '#c00' },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
   notice: { color: '#1b5e20' },
