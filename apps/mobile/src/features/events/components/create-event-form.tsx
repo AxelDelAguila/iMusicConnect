@@ -195,7 +195,7 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
 
       {createEvent.isError && <Text style={styles.error}>{toUserMessage(createEvent.error)}</Text>}
 
-      {busy ? <ActivityIndicator /> : <Button title="Crear evento" onPress={onSubmit} disabled={!organizer} />}
+      {busy ? <ActivityIndicator /> : <Button title="Crear evento" onPress={() => onSubmit()} disabled={!organizer} />}
     </ScrollView>
   );
 }
