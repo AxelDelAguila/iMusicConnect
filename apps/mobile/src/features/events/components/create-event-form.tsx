@@ -50,6 +50,7 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       mainArtistId: null,
       extraArtistIds: [],
       ticketUrl: '',
+      price: '',
     },
   });
 
@@ -193,6 +194,15 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       />
       {errors.ticketUrl && <Text style={styles.error}>{errors.ticketUrl.message}</Text>}
 
+      <Controller
+        control={control}
+        name="price"
+        render={({ field }) => (
+          <TextInput style={styles.input} placeholder="Precio en € (0 si es gratis)" keyboardType="decimal-pad"
+            editable={!busy} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} />
+        )}
+      />
+      {errors.price && <Text style={styles.error}>{errors.price.message}</Text>}
       {createEvent.isError && <Text style={styles.error}>{toUserMessage(createEvent.error)}</Text>}
 
       {busy ? <ActivityIndicator /> : <Button title="Crear evento" onPress={onSubmit} disabled={!organizer} />}
