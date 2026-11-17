@@ -69,7 +69,7 @@ export default function ArtistProfileScreen() {
     const result = await follow(artistId);
     if (result === 'needs-login') {
       // Al iniciar sesión se sigue automáticamente (PA Seguir sin haber iniciado sesión)
-      router.push('/login');
+            router.push({ pathname: '/login', params: { from: 'follow' } });
     } else if (result === 'error') {
       setToast({
         message: `No se ha podido seguir a ${artistName}.`,

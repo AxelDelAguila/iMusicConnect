@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 
+import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/features/auth/api/use-session';
 import { FollowsProvider } from '@/features/follows/FollowsContext';
 import { AppProvider } from '@/providers/app-provider';
@@ -21,23 +22,26 @@ export default function RootLayout() {
     <AppProvider>
       {/* Seguimientos compartidos entre pantallas (guardados en la cuenta del usuario) */}
       <FollowsProvider>
-        <StatusBar style="dark" />
-        <Stack>
-          {/* Públicas: la app abre directamente en las pestañas */}
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
+        {/* Mensajes breves visibles en todas las pantallas */}
+        <ToastProvider>
+          <StatusBar style="dark" />
+          <Stack>
+            {/* Públicas: la app abre directamente en las pestañas */}
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
 
-          {/* Requieren sesión (RLS): publicar y crear eventos */}
-          <Stack.Protected guard={!!session}>
-            <Stack.Screen name="artist/[id]/new-post" options={{ title: 'Nueva publicación', presentation: 'modal' }} />
-            <Stack.Screen name="events/new" options={{ title: 'Nuevo evento', presentation: 'modal' }} />
-          </Stack.Protected>
+            {/* Requieren sesión (RLS): publicar y crear eventos */}
+            <Stack.Protected guard={!!session}>
+              <Stack.Screen name="artist/[id]/new-post" options={{ title: 'Nueva publicación', presentation: 'modal' }} />
+              <Stack.Screen name="events/new" options={{ title: 'Nuevo evento', presentation: 'modal' }} />
+            </Stack.Protected>
 
-          {/* Login como modal desde Perfil; al iniciar sesión se cierra solo */}
-          <Stack.Protected guard={!session}>
+            {/* Login como modal. No va en un Stack.Protected: al iniciar sesión, la propia pantalla
+                decide adónde volver (Cerca de mí, o el perfil si se abrió desde "Seguir") */}
             <Stack.Screen name="login" options={{ title: 'Iniciar sesión', presentation: 'modal' }} />
-          </Stack.Protected>
-        </Stack>
+            <Stack.Screen name="register" options={{ title: 'Crear cuenta', presentation: 'modal' }} />
+          </Stack>
+        </ToastProvider>
       </FollowsProvider>
     </AppProvider>
   );
