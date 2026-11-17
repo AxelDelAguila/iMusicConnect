@@ -38,7 +38,7 @@ function formatWhen(startsAt: string, endsAt: string | null): string {
     start.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }),
   );
   const time = (d: Date) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return endsAt ? `${date} · ${time(start)} - ${time(new Date(endsAt))}` : `${date} · ${time(start)}`;
+  return endsAt ? `${date} Â· ${time(start)} - ${time(new Date(endsAt))}` : `${date} Â· ${time(start)}`;
 }
 
 // Solo se abren enlaces web: la URL viene de la base de datos.
@@ -53,7 +53,7 @@ function ArtistRow({ artist }: { artist: EventArtist }) {
         <Image source={{ uri: artist.avatar_url }} style={styles.smallAvatar} />
       ) : (
         <View style={[styles.smallAvatar, styles.artistPlaceholder]}>
-          <Text style={styles.note}>♪</Text>
+          <Text style={styles.note}>â™ª</Text>
         </View>
       )}
       <View style={styles.flex}>
@@ -76,7 +76,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
         <Image source={{ uri: event.picture_url }} style={styles.picture} />
       ) : (
         <View style={[styles.picture, styles.picturePlaceholder]}>
-          <Text style={styles.ticket}>🎫</Text>
+          <Text style={styles.ticket}>ðŸŽ«</Text>
         </View>
       )}
       <View style={styles.flex}>
@@ -87,11 +87,11 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
         <Text style={styles.muted}>
           {[detail?.venueName, detail?.city, `${point.distanceKm.toFixed(1)} km`]
             .filter(Boolean)
-            .join(' · ')}
+            .join(' Â· ')}
         </Text>
       </View>
       <Pressable onPress={onRequestClose} accessibilityRole="button" accessibilityLabel="Cerrar ficha" hitSlop={12}>
-        <Text style={styles.close}>✕</Text>
+        <Text style={styles.close}>âœ•</Text>
       </Pressable>
     </View>
   );
@@ -129,7 +129,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
           <Text style={styles.itemTitle}>{detail.venueName ?? 'Sala por confirmar'}</Text>
           {detail.address ? <Text style={styles.muted}>{detail.address}</Text> : null}
 
-          {/* Overview de IA: la tarjeta gestiona su propio botón y estados */}
+          {/* Overview de IA: la tarjeta gestiona su propio botÃ³n y estados */}
           <ReviewSummaryCard targetType="event" targetId={point.entityId} />
 
           <Pressable
@@ -137,7 +137,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
             onPress={() => setShowReviewForm(true)}
             accessibilityRole="button"
           >
-            <Text style={styles.reviewButtonText}>Dejar reseña</Text>
+            <Text style={styles.reviewButtonText}>Dejar reseÃ±a</Text>
           </Pressable>
           {showReviewForm && (
             <CreateReviewForm

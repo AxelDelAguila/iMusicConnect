@@ -71,7 +71,7 @@ export interface AIReviewSummary {
  * Mínimo de reseñas CON COMENTARIO (contienen la opinión que la IA resuma)
  * para poder generar un resumen. PA 1003.
  */
-export const MIN_VALID_REVIEWS_FOR_SUMMARY = 3;
+export const MIN_VALID_REVIEWS_FOR_SUMMARY = 1;
 
 /**
  * Códigos de error tipados del endpoint de resumen.

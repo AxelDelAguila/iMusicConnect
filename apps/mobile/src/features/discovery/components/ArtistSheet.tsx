@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { ArtistAlbum, ArtistEvent, ArtistReview } from '../artist-api';
@@ -86,36 +87,45 @@ export function ArtistSheet({ point, height, closing, onRequestClose, onClosed }
   const { detail, status, retry } = useArtistDetail(point.entityId);
   const profile = detail?.profile;
 
+  function openProfile() {
+    router.push({ pathname: '/artists/[id]', params: { id: point.entityId } });
+  }
+
   // Cabecera: la vista resumida del artista, siempre visible.
   const header = (
     <View style={styles.header}>
-      {profile?.avatar_url ? (
-        <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
-      ) : (
-        <View style={[styles.avatar, styles.coverPlaceholder]}>
-          <Text style={styles.coverNote}>♪</Text>
-        </View>
-      )}
-      <View style={styles.flex}>
-        <Text style={styles.name} numberOfLines={1}>
-          {point.name}
-          {profile?.is_verified ? ' ✓' : ''}
-        </Text>
-        <Text style={styles.muted}>
-          {[profile ? TYPE_LABEL[profile.type] : null, profile?.city, `${point.distanceKm.toFixed(1)} km`]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-        {detail && (
-          <Text style={styles.muted}>
-            {detail.ratingAverage !== null
-              ? `★ ${detail.ratingAverage.toFixed(1)} (${detail.ratingCount} ${detail.ratingCount === 1 ? 'reseña' : 'reseñas'})`
-              : 'Sin valoraciones todavía'}
-          </Text>
+      <View style={styles.headerRow}>
+        {profile?.avatar_url ? (
+          <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.coverPlaceholder]}>
+            <Text style={styles.coverNote}>♪</Text>
+          </View>
         )}
+        <View style={styles.flex}>
+          <Text style={styles.name} numberOfLines={1}>
+            {point.name}
+            {profile?.is_verified ? ' ✓' : ''}
+          </Text>
+          <Text style={styles.muted}>
+            {[profile ? TYPE_LABEL[profile.type] : null, profile?.city, `${point.distanceKm.toFixed(1)} km`]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          {detail && (
+            <Text style={styles.muted}>
+              {detail.ratingAverage !== null
+                ? `★ ${detail.ratingAverage.toFixed(1)} (${detail.ratingCount} ${detail.ratingCount === 1 ? 'reseña' : 'reseñas'})`
+                : 'Sin valoraciones todavía'}
+            </Text>
+          )}
+        </View>
+        <Pressable onPress={onRequestClose} accessibilityRole="button" accessibilityLabel="Cerrar ficha" hitSlop={12}>
+          <Text style={styles.close}>✕</Text>
+        </Pressable>
       </View>
-      <Pressable onPress={onRequestClose} accessibilityRole="button" accessibilityLabel="Cerrar ficha" hitSlop={12}>
-        <Text style={styles.close}>✕</Text>
+      <Pressable style={styles.profileButton} onPress={openProfile} accessibilityRole="button">
+        <Text style={styles.profileButtonText}>Ver perfil</Text>
       </Pressable>
     </View>
   );
@@ -160,7 +170,15 @@ export function ArtistSheet({ point, height, closing, onRequestClose, onClosed }
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },
+  header: { gap: 12, paddingBottom: 12 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  profileButton: {
+    backgroundColor: '#2F2F3A',
+    borderRadius: 24,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  profileButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   avatar: { width: 56, height: 56, borderRadius: 12 },
   flex: { flex: 1 },
   name: { fontSize: 18, fontWeight: '700', color: '#1F2430' },

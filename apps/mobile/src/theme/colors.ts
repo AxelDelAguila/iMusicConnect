@@ -14,4 +14,5 @@ export const colors = {
   success: '#4E7A45',
   successBackground: '#E5EEDB',
   toast: '#3A2A20',
+  error: '#9C3A2A',
 };
