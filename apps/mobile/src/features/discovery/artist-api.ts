@@ -31,6 +31,7 @@ export interface ArtistAlbum {
 
 export interface ArtistReview {
   id: string;
+  userId: string;
   rating: number;
   comment: string | null;
   created_at: string;
@@ -119,6 +120,7 @@ export async function fetchArtistDetail(artistId: string): Promise<ArtistDetail>
     ratingCount,
     reviews: shown.map((r) => ({
       id: r.id as string,
+      userId: r.user_id as string,
       rating: r.rating as number,
       comment: (r.comment ?? null) as string | null,
       created_at: r.created_at as string,

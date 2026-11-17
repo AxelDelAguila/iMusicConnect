@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -30,6 +31,9 @@ export default function UserProfileScreen() {
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [followerCount, setFollowerCount] = useState<number | null>(null);
+  const [reviews, setReviews] = useState<UserReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
 
   const {
     isFollowing,
@@ -39,6 +43,17 @@ export default function UserProfileScreen() {
     follow,
     unfollow,
   } = useFollowUser(userId);
+
+  type UserReview = {
+    id: string;
+    rating: number;
+    comment: string | null;
+    created_at: string;
+    artist_profile_id: string | null;
+    album_id: string | null;
+    track_id: string | null;
+    event_id: string | null;
+  };
 
   useEffect(() => {
     let active = true;
@@ -61,16 +76,55 @@ export default function UserProfileScreen() {
       if (!active) return;
 
       if (!error) setProfile(data);
+      const { data: count, error: countError } = await supabase.rpc(
+        'get_user_follower_count',
+        { target_user_id: userId }
+      );
+
+      if (!active) return;
+
+      setFollowerCount(countError ? null : count);
       setLoading(false);
     }
+    async function loadReviews() {
+      setReviewsLoading(true);
 
+      const { data, error: reviewsError } = await supabase
+        .from('reviews')
+        .select(
+            'id, rating, comment, created_at, artist_profile_id, album_id, track_id, event_id'
+        )
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+        if (!active) return;
+
+      if (reviewsError) {
+        console.error('Error cargando reseñas:', reviewsError);
+        setReviews([]);
+      } else {
+        setReviews(data ?? []);
+    }
+
+    setReviewsLoading(false);
+  }
+    void loadReviews();
     void loadProfile();
 
     return () => {
       active = false;
     };
   }, [userId]);
+  async function refreshFollowerCount() {
+    const { data, error } = await supabase.rpc(
+      'get_user_follower_count',
+      { target_user_id: userId }
+    );
 
+    if (!error) {
+      setFollowerCount(data);
+    }
+  }
   async function handleFollow() {
     if (isLoading) return;
 
@@ -84,6 +138,9 @@ export default function UserProfileScreen() {
             text: 'Dejar de seguir',
             onPress: async () => {
               const result = await unfollow();
+              if (result === 'ok') {
+                await refreshFollowerCount();
+              }
               if (result === 'error') {
                 Alert.alert('Error', 'No se ha podido dejar de seguir.');
               }
@@ -93,6 +150,9 @@ export default function UserProfileScreen() {
       );
     } else {
       const result = await follow();
+      if (result === 'ok') {
+        await refreshFollowerCount();
+      }
 
       if (result === 'needs-login') {
         Alert.alert(
@@ -132,24 +192,71 @@ export default function UserProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {profile.avatar_url && (
-        <Image
-          source={{ uri: profile.avatar_url }}
-          style={styles.avatar}
-        />
-      )}
+      <ScrollView
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+      >
+      <View style={styles.header}>
+    {profile.avatar_url ? (
+      <Image
+        source={{ uri: profile.avatar_url }}
+        style={styles.avatar}
+      />
+    ) : (
+      <View style={styles.avatarPlaceholder}>
+        <Text style={styles.avatarInitial}>
+          {(profile.display_name || profile.username || 'U')
+            .charAt(0)
+            .toUpperCase()}
+        </Text>
+      </View>
+    )}
 
+    <View style={styles.headerInfo}>
       <Text style={styles.name}>
         {profile.display_name || profile.username || 'Usuario'}
-      </Text>
+    </Text>
 
       {profile.username && (
-        <Text style={styles.muted}>@{profile.username}</Text>
-      )}
+          <Text style={styles.muted}>@{profile.username}</Text>
+        )}
+      </View>
+    </View>
 
-      {profile.bio && (
-        <Text style={styles.bio}>{profile.bio}</Text>
+      <View style={styles.bioSection}>
+        <Text style={styles.sectionTitle}>Sobre mí</Text>
+        <Text style={styles.bio}>
+          {profile.bio || 'Este usuario todavía no ha añadido una biografía.'}
+        </Text>
+      </View>
+      <View style={styles.reviewsSection}>
+  <Text style={styles.sectionTitle}>Reseñas</Text>
+
+  {reviewsLoading ? (
+    <ActivityIndicator />
+      ) : reviews.length === 0 ? (
+      <Text style={styles.muted}>
+          Este usuario todavía no ha publicado reseñas.
+        </Text>
+      ) : (
+        reviews.map((review) => (
+          <View key={review.id} style={styles.reviewCard}>
+            <Text style={styles.reviewRating}>
+              {'★'.repeat(review.rating)}
+              {'☆'.repeat(5 - review.rating)}
+            </Text>
+
+            {review.comment && (
+              <Text style={styles.bio}>{review.comment}</Text>
+            )}
+
+            <Text style={styles.muted}>
+              {new Date(review.created_at).toLocaleDateString('es-ES')}
+            </Text>
+          </View>
+        ))
       )}
+    </View>
 
       {!isOwnProfile && (
         <View style={styles.follow}>
@@ -163,8 +270,11 @@ export default function UserProfileScreen() {
           )}
         </View>
       )}
-
+      <Text style={styles.muted}>
+        Seguidores: {followerCount ?? '—'}
+      </Text>
       {error && <Text style={styles.error}>{error}</Text>}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -199,5 +309,55 @@ const styles = StyleSheet.create({
   },
   error: {
     color: '#D32F2F',
+  },
+  header: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 16,
+  },
+  headerInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  avatarPlaceholder: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarInitial: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  scrollContent: {
+    gap: 16,
+    paddingBottom: 32,
+    },
+  bioSection: {
+    marginTop: 12,
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  reviewsSection: {
+  marginTop: 20,
+  gap: 12,
+  },
+  reviewCard: {
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    gap: 8,
+    },
+  reviewRating: {
+    fontSize: 20,
+    color: colors.accent,
   },
 });
