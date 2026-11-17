@@ -129,7 +129,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
           <Text style={styles.itemTitle}>{detail.venueName ?? 'Sala por confirmar'}</Text>
           {detail.address ? <Text style={styles.muted}>{detail.address}</Text> : null}
 
-          {/* Overview de IA: la tarjeta gestiona su propio botÃ³n y estados */}
+          {/* Overview de IA: la tarjeta gestiona su propio botón y estados */}
           <ReviewSummaryCard targetType="event" targetId={point.entityId} />
 
           <Pressable
@@ -137,7 +137,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
             onPress={() => setShowReviewForm(true)}
             accessibilityRole="button"
           >
-            <Text style={styles.reviewButtonText}>Dejar reseÃ±a</Text>
+            <Text style={styles.reviewButtonText}>Dejar reseña</Text>
           </Pressable>
           {showReviewForm && (
             <CreateReviewForm
