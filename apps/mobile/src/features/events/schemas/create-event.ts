@@ -3,6 +3,11 @@ import { z } from 'zod';
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
 export const MAX_EXTRA_ARTISTS = 20;
+const PRICE_FORMAT = /^\d{1,6}([.,]\d{1,2})?$/;
+
+export function parsePrice(text: string): number {
+  return Number(text.trim().replace(',', '.'));
+}
 
 const uuid = z.string().uuid();
 const optionalText = (max: number) => z.string().trim().max(max);
@@ -26,6 +31,11 @@ export const createEventSchema = z
     extraArtistIds: z.array(uuid).max(MAX_EXTRA_ARTISTS, `Máximo ${MAX_EXTRA_ARTISTS} artistas`),
 
     ticketUrl: z.union([z.literal(''), z.string().trim().url('URL no válida')]),
+    price: z
+      .string()
+      .trim()
+      .min(1, 'Tiene que elegir un precio')
+      .regex(PRICE_FORMAT, 'Introduce un precio válido (por ejemplo 0, 12 o 12,50)'),
   })
   .superRefine((d, ctx) => {
     const issue = (path: string, message: string) =>
