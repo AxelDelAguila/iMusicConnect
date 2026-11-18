@@ -54,10 +54,10 @@ export default function UserProfileScreen() {
     album_id: string | null;
     track_id: string | null;
     event_id: string | null;
-    artist: { name: string }[];
-    event: { title: string }[];
-    album: { title: string }[];
-    track: { title: string }[];
+    artist: { name: string } | null;
+    event: { title: string } | null;
+    album: { title: string } | null;
+    track: { title: string } | null;
   };
 
 
@@ -121,7 +121,25 @@ export default function UserProfileScreen() {
         console.error('Error cargando reseñas:', reviewsError);
         setReviews([]);
       } else {
-        setReviews(data ?? []);
+
+        setReviews(
+          (data ?? []).map((review) => ({
+            ...review,
+            artist: Array.isArray(review.artist)
+              ? review.artist[0] ?? null
+              : review.artist ?? null,
+            event: Array.isArray(review.event)
+              ? review.event[0] ?? null
+              : review.event ?? null,
+            album: Array.isArray(review.album)
+              ? review.album[0] ?? null
+              : review.album ?? null,
+            track: Array.isArray(review.track)
+              ? review.track[0] ?? null
+              : review.track ?? null,
+          }))
+        );
+
       }
 
       setReviewsLoading(false);
@@ -262,13 +280,13 @@ export default function UserProfileScreen() {
               <View key={review.id} style={styles.reviewCard}>
                 <Text style={styles.reviewTarget}>
                   {review.event_id
-                    ? `Evento: ${review.event?.[0]?.title ?? 'Evento desconocido'}`
+                    ? `Evento: ${review.event?.title ?? 'Evento desconocido'}`
                     : review.album_id
-                      ? `Álbum: ${review.album?.[0]?.title ?? 'Álbum desconocido'}`
+                      ? `Álbum: ${review.album?.title ?? 'Álbum desconocido'}`
                       : review.track_id
-                        ? `Canción: ${review.track?.[0]?.title ?? 'Canción desconocida'}`
+                        ? `Canción: ${review.track?.title ?? 'Canción desconocida'}`
                         : review.artist_profile_id
-                          ? `Artista: ${review.artist?.[0]?.name ?? 'Artista desconocido'}`
+                          ? `Artista: ${review.artist?.name ?? 'Artista desconocido'}`
                           : 'Reseña'}
                 </Text>
 
