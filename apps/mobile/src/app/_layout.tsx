@@ -1,3 +1,4 @@
+
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
@@ -29,6 +30,10 @@ export default function RootLayout() {
             {/* Públicas: la app abre directamente en las pestañas */}
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="users/[id]"
+              options={{ title: 'Perfil de usuario' }}
+            />
 
             {/* Requieren sesión (RLS): publicar y crear eventos */}
             <Stack.Protected guard={!!session}>
