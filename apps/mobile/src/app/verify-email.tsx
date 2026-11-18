@@ -7,7 +7,7 @@ import { RESEND_COOLDOWN_SECONDS, resendConfirmation } from '@/features/auth/api
 import { verifyEmail } from '@/features/auth/api/verify-email';
 import { getVerifyError } from '@/features/auth/verify-errors';
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = 8;
 
 // Pantalla "Verificar correo" (UT verificación de cuenta). Llega con ?email=...
 // - Desde "Crear cuenta": el código ya se ha enviado al registrarse.
