@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import CreateReviewForm from '../../artists/components/CreateReviewForm';
+import ReviewSummaryCard from '../../ai-summary/components/ReviewSummaryCard';
 import {
   ActivityIndicator,
   Image,
@@ -35,7 +38,7 @@ function formatWhen(startsAt: string, endsAt: string | null): string {
     start.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }),
   );
   const time = (d: Date) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return endsAt ? `${date} · ${time(start)} - ${time(new Date(endsAt))}` : `${date} · ${time(start)}`;
+  return endsAt ? `${date} Â· ${time(start)} - ${time(new Date(endsAt))}` : `${date} Â· ${time(start)}`;
 }
 
 // Solo se abren enlaces web: la URL viene de la base de datos.
@@ -50,7 +53,7 @@ function ArtistRow({ artist }: { artist: EventArtist }) {
         <Image source={{ uri: artist.avatar_url }} style={styles.smallAvatar} />
       ) : (
         <View style={[styles.smallAvatar, styles.artistPlaceholder]}>
-          <Text style={styles.note}>♪</Text>
+          <Text style={styles.note}>â™ª</Text>
         </View>
       )}
       <View style={styles.flex}>
@@ -65,7 +68,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
   const { detail, status, retry } = useEventDetail(point.entityId);
   const event = detail?.event;
   const ticketUrl = event?.ticket_url && isWebUrl(event.ticket_url) ? event.ticket_url : null;
-
+  const [showReviewForm, setShowReviewForm] = useState(false);
   // Cabecera: la vista resumida del evento, siempre visible.
   const header = (
     <View style={styles.header}>
@@ -73,7 +76,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
         <Image source={{ uri: event.picture_url }} style={styles.picture} />
       ) : (
         <View style={[styles.picture, styles.picturePlaceholder]}>
-          <Text style={styles.ticket}>🎫</Text>
+          <Text style={styles.ticket}>ðŸŽ«</Text>
         </View>
       )}
       <View style={styles.flex}>
@@ -84,11 +87,11 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
         <Text style={styles.muted}>
           {[detail?.venueName, detail?.city, `${point.distanceKm.toFixed(1)} km`]
             .filter(Boolean)
-            .join(' · ')}
+            .join(' Â· ')}
         </Text>
       </View>
       <Pressable onPress={onRequestClose} accessibilityRole="button" accessibilityLabel="Cerrar ficha" hitSlop={12}>
-        <Text style={styles.close}>✕</Text>
+        <Text style={styles.close}>âœ•</Text>
       </Pressable>
     </View>
   );
@@ -125,6 +128,24 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
           <Text style={styles.section}>Lugar</Text>
           <Text style={styles.itemTitle}>{detail.venueName ?? 'Sala por confirmar'}</Text>
           {detail.address ? <Text style={styles.muted}>{detail.address}</Text> : null}
+
+          {/* Overview de IA: la tarjeta gestiona su propio botón y estados */}
+          <ReviewSummaryCard targetType="event" targetId={point.entityId} />
+
+          <Pressable
+            style={styles.reviewButton}
+            onPress={() => setShowReviewForm(true)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.reviewButtonText}>Dejar reseña</Text>
+          </Pressable>
+          {showReviewForm && (
+            <CreateReviewForm
+              eventId={point.entityId}
+             onCancel={() => setShowReviewForm(false)}
+              onSuccess={() => setShowReviewForm(false)}
+            />
+          )}
         </ScrollView>
       )}
     </BottomSheet>
@@ -157,4 +178,16 @@ const styles = StyleSheet.create({
   artistPlaceholder: { backgroundColor: PIN_COLORS.artist, alignItems: 'center', justifyContent: 'center' },
   note: { color: PIN_COLORS.artistIcon, fontSize: 20 },
   itemTitle: { fontSize: 14, fontWeight: '600', color: '#1F2430' },
+  reviewButton: {
+    backgroundColor: '#2F2F3A',
+    borderRadius: 24,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  reviewButtonText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '600',
+},
 });
