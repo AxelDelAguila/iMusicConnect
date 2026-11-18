@@ -35,7 +35,7 @@ export function EventCard({ event, showReview = false, onPress }: EventCardProps
         {showReview && event.review ? <Text style={styles.review}>“{event.review}”</Text> : null}
       </View>
 
-      {/* Al pulsar un próximo evento se navegará a su detalle (PA Ver próximos eventos) */}
+      {/* Al pulsar un evento se abre su página de detalle (/events/<id>) */}
       {!showReview ? <Text style={styles.chevron}>›</Text> : null}
     </Pressable>
   );

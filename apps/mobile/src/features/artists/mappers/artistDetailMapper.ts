@@ -20,9 +20,10 @@ export function toHeaderProps(detail: ArtistDetail): ArtistProfileHeaderProps {
   };
 }
 
-// Próximos eventos del artista, en el formato que usan las pestañas Próximos / Pasados
+// Eventos próximos y pasados del artista, en el formato que usan las pestañas Próximos / Pasados
+// (ArtistEventsTabs los separa por fecha)
 export function toArtistEvents(detail: ArtistDetail): ArtistEvent[] {
-  return detail.events.map((event) => ({
+  return [...detail.events, ...detail.pastEvents].map((event) => ({
     id: event.id,
     title: event.title,
     address: event.venue_name ?? 'Lugar por confirmar',

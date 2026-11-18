@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { fetchEventDetail, type EventDetail } from '../event-api';
+import { EventNotFoundError, fetchEventDetail, type EventDetail } from '../event-api';
 
-export type EventDetailStatus = 'loading' | 'success' | 'error';
+// 'unavailable': el evento no existe (borrado o enlace no válido)
+export type EventDetailStatus = 'loading' | 'success' | 'unavailable' | 'error';
 
 export function useEventDetail(eventId: string | null) {
   const [detail, setDetail] = useState<EventDetail | null>(null);
@@ -20,8 +21,8 @@ export function useEventDetail(eventId: string | null) {
         setDetail(result);
         setStatus('success');
       })
-      .catch(() => {
-        if (!cancelled) setStatus('error');
+      .catch((error: unknown) => {
+        if (!cancelled) setStatus(error instanceof EventNotFoundError ? 'unavailable' : 'error');
       });
     return () => {
       cancelled = true;
