@@ -54,10 +54,10 @@ export default function UserProfileScreen() {
     album_id: string | null;
     track_id: string | null;
     event_id: string | null;
-    artist: { name: string } | null;
-    event: { title: string } | null;
-    album: { title: string } | null;
-    track: { title: string } | null;
+    artist: { name: string }[];
+    event: { title: string }[];
+    album: { title: string }[];
+    track: { title: string }[];
   };
 
 
@@ -262,13 +262,13 @@ export default function UserProfileScreen() {
               <View key={review.id} style={styles.reviewCard}>
                 <Text style={styles.reviewTarget}>
                   {review.event_id
-                    ? `Evento: ${review.event?.title ?? 'Evento desconocido'}`
+                    ? `Evento: ${review.event?.[0]?.title ?? 'Evento desconocido'}`
                     : review.album_id
-                      ? `Álbum: ${review.album?.title ?? 'Álbum desconocido'}`
+                      ? `Álbum: ${review.album?.[0]?.title ?? 'Álbum desconocido'}`
                       : review.track_id
-                        ? `Canción: ${review.track?.title ?? 'Canción desconocida'}`
+                        ? `Canción: ${review.track?.[0]?.title ?? 'Canción desconocida'}`
                         : review.artist_profile_id
-                          ? `Artista: ${review.artist?.name ?? 'Artista desconocido'}`
+                          ? `Artista: ${review.artist?.[0]?.name ?? 'Artista desconocido'}`
                           : 'Reseña'}
                 </Text>
 
