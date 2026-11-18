@@ -131,6 +131,9 @@ export default function ArtistProfileScreen() {
         <ArtistReviews reviews={detail.reviews} />
         <ArtistEventsTabs
           events={toArtistEvents(detail)}
+          onPressEvent={(event) =>
+            router.push({ pathname: '/events/[id]', params: { id: event.id } })
+          }
           isFollowing={following}
           onFollow={() => void handleFollow()}
         />

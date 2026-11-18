@@ -30,6 +30,7 @@ export default function RootLayout() {
             {/* Públicas: la app abre directamente en las pestañas */}
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
             <Stack.Screen
               name="users/[id]"
               options={{
