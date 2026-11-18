@@ -1,10 +1,7 @@
+import './lib/env.js';
 import express from 'express';
 import type { Request, Response } from 'express'; // <-- Usar 'type' explícito
 import cors from 'cors';
-import dotenv from 'dotenv';
-
-// Cargar variables de entorno desde el archivo .env
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 4000;
