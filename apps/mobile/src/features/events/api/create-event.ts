@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/lib/supabase';
 
-import type { CreateEventInput } from '../schemas/create-event';
+import { parsePrice, type CreateEventInput } from '../schemas/create-event';
 
 // Una sola llamada a la RPC create_event: evento + artistas extra en una transacción.
 // Permisos: RLS (security invoker) → can_manage_event().
@@ -19,6 +19,7 @@ export async function createEvent(input: CreateEventInput): Promise<string> {
     p_address: input.venueId ? null : input.address,
     p_ticket_url: input.ticketUrl || null,
     p_extra_artist_ids: input.extraArtistIds,
+    p_price: parsePrice(input.price),
   });
 
   if (error) throw error;

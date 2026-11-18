@@ -4,7 +4,9 @@ import { validateReview } from "../../reviews/reviewValidation";
 import { useCreateReview } from "../hooks/useCreateReview";
 
 type CreateReviewFormProps = {
-    eventId: string;
+  eventId: string;
+  onCancel?: () => void;
+  onSuccess?: () => void;
 };
 const showMessage = (title: string, message: string) => {
     if (Platform.OS === "web") {
@@ -13,7 +15,11 @@ const showMessage = (title: string, message: string) => {
         Alert.alert(title, message);
     }
 };
-export default function CreateReviewForm({ eventId }: CreateReviewFormProps) {
+export default function CreateReviewForm({
+  eventId,
+  onCancel,
+  onSuccess,
+}: CreateReviewFormProps) {
     const [rating, setRating] = useState<number>(0);
     const [comment, setComment] = useState<string>("");
     const createReview = useCreateReview();
@@ -40,6 +46,7 @@ export default function CreateReviewForm({ eventId }: CreateReviewFormProps) {
 
             setRating(0);
             setComment("");
+            onSuccess?.();
         } catch (error) {
             showMessage(
                 "Error",
@@ -55,6 +62,7 @@ export default function CreateReviewForm({ eventId }: CreateReviewFormProps) {
 
         setRating(0);
         setComment("");
+        onCancel?.();
     };
 
     return (

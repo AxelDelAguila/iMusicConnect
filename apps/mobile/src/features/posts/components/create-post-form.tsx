@@ -89,7 +89,7 @@ export function CreatePostForm({ artistId, onSuccess }: Props) {
 
       {createPost.isError && <Text style={styles.error}>{toUserMessage(createPost.error)}</Text>}
 
-      {busy ? <ActivityIndicator /> : <Button title="Publicar" onPress={onSubmit} />}
+      {busy ? <ActivityIndicator /> : <Button title="Publicar" onPress={() => onSubmit()} />}
     </ScrollView>
   );
 }
