@@ -1,13 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { useSession } from '@/features/auth/api/use-session';
-import { supabase } from '@/lib/supabase';
+
+import { followTarget, getFollowedIds, unfollowTarget } from './api/follows';
 
 // Qué artistas sigue el usuario, compartido por todas las pantallas
 // (PA: el estado debe ser coherente en todas las pantallas donde aparezca la artista).
-// Se guarda en los metadatos de la cuenta de Supabase Auth (user_metadata.followed_artist_ids):
-// no necesita ninguna tabla nueva y solo el propio usuario puede leerlo (PA Privacidad de los seguidores).
-const METADATA_KEY = 'followed_artist_ids';
+// Se guarda en la tabla artist_follows; los contadores los mantiene la base de datos.
 
 // Resultado de seguir / dejar de seguir, para que cada pantalla reaccione
 export type FollowResult = 'ok' | 'needs-login' | 'error';
@@ -22,24 +21,13 @@ interface FollowsContextValue {
 
 const FollowsContext = createContext<FollowsContextValue | null>(null);
 
-// Los metadatos los puede escribir cualquiera desde su cuenta: nos quedamos solo con textos válidos
-function readFollowedIds(metadata: Record<string, unknown> | undefined): string[] {
-  const value = metadata?.[METADATA_KEY];
-  return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
-}
-
-async function saveFollowedIds(ids: string[]): Promise<boolean> {
-  const { error } = await supabase.auth.updateUser({ data: { [METADATA_KEY]: ids } });
-  return !error;
-}
-
 export function FollowsProvider({ children }: { children: ReactNode }) {
   const { session } = useSession();
   const userId = session?.user.id ?? null;
 
   const [followedIds, setFollowedIds] = useState<string[]>([]);
-  // Usuario cuyas seguidas ya se han cargado. Hasta entonces no se guarda nada,
-  // para no sobrescribir la lista guardada con una incompleta.
+  // Usuario cuyas seguidas ya se han cargado. Hasta entonces no se permite seguir,
+  // para no mostrar un estado incoherente.
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   // Artista que el usuario intentó seguir sin sesión: se sigue al iniciar sesión (PA Seguir sin haber iniciado sesión)
   const [pendingArtistId, setPendingArtistId] = useState<string | null>(null);
@@ -53,27 +41,22 @@ export function FollowsProvider({ children }: { children: ReactNode }) {
     if (!userId) {
       return;
     }
-    // getUser() pide los datos frescos al servidor (p. ej. si siguió a alguien desde otro móvil)
-    supabase.auth.getUser().then(({ data, error }) => {
-      if (error || !data.user) {
-        return; // Sin conexión: la lista queda sin cargar y seguir devolverá 'error'
-      }
-      setFollowedIds(readFollowedIds(data.user.user_metadata));
-      setLoadedUserId(data.user.id);
-    });
-  }, [userId]);
 
-  async function changeFollowedIds(next: string[]): Promise<FollowResult> {
-    const previous = followedIds;
-    // El botón cambia al instante; si no se puede guardar, vuelve atrás (PA Error al seguir)
-    setFollowedIds(next);
-    const saved = await saveFollowedIds(next);
-    if (!saved) {
-      setFollowedIds(previous);
-      return 'error';
-    }
-    return 'ok';
-  }
+    let cancelled = false;
+    getFollowedIds(userId, 'artist')
+      .then((ids) => {
+        if (cancelled) return;
+        setFollowedIds(ids);
+        setLoadedUserId(userId);
+      })
+      .catch(() => {
+        // Sin conexión: la lista queda sin cargar y seguir devolverá 'error'
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   async function follow(artistId: string): Promise<FollowResult> {
     if (!userId) {
@@ -86,7 +69,16 @@ export function FollowsProvider({ children }: { children: ReactNode }) {
     if (followedIds.includes(artistId)) {
       return 'ok';
     }
-    return changeFollowedIds([...followedIds, artistId]);
+
+    // El botón cambia al instante; si no se puede guardar, vuelve atrás (PA Error al seguir)
+    setFollowedIds((prev) => [...prev, artistId]);
+    try {
+      await followTarget(userId, 'artist', artistId);
+      return 'ok';
+    } catch {
+      setFollowedIds((prev) => prev.filter((id) => id !== artistId));
+      return 'error';
+    }
   }
 
   async function unfollow(artistId: string): Promise<FollowResult> {
@@ -96,7 +88,18 @@ export function FollowsProvider({ children }: { children: ReactNode }) {
     if (!isLoaded) {
       return 'error';
     }
-    return changeFollowedIds(followedIds.filter((id) => id !== artistId));
+    if (!followedIds.includes(artistId)) {
+      return 'ok';
+    }
+
+    setFollowedIds((prev) => prev.filter((id) => id !== artistId));
+    try {
+      await unfollowTarget(userId, 'artist', artistId);
+      return 'ok';
+    } catch {
+      setFollowedIds((prev) => (prev.includes(artistId) ? prev : [...prev, artistId]));
+      return 'error';
+    }
   }
 
   // Después de iniciar sesión y cargar sus seguidas, seguir a la artista que estaba pendiente
