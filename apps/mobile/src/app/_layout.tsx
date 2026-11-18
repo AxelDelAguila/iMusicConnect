@@ -48,6 +48,7 @@ export default function RootLayout() {
                 decide adónde volver (Cerca de mí, o el perfil si se abrió desde "Seguir") */}
             <Stack.Screen name="login" options={{ title: 'Iniciar sesión', presentation: 'modal' }} />
             <Stack.Screen name="register" options={{ title: 'Crear cuenta', presentation: 'modal' }} />
+            <Stack.Screen name="verify-email" options={{ title: 'Verificar correo', presentation: 'modal' }} />
           </Stack>
         </ToastProvider>
       </FollowsProvider>

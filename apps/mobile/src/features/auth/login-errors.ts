@@ -3,6 +3,7 @@ import { emailHasAccount } from './api/email-has-account';
 export interface LoginError {
   message: string;
   showCreateAccount: boolean; // muestra el enlace "Crear cuenta"
+  showVerify?: boolean; // muestra el enlace "Verificar cuenta"
 }
 
 // Supabase responde igual si la contraseña es incorrecta o si el correo no existe
@@ -16,6 +17,11 @@ function isEmailNotConfirmed(error: unknown): boolean {
 }
 // Traduce el error de Supabase al iniciar sesión a un mensaje para el usuario
 export async function getLoginError(error: unknown, email: string): Promise<LoginError> {
+  // PA Cuenta sin verificar: la contraseña es correcta pero falta confirmar el correo
+  if (isEmailNotConfirmed(error)) {
+    return { message: 'Tu correo aún no está verificado', showCreateAccount: false, showVerify: true };
+  }
+
   if (isInvalidCredentials(error)) {
     // Para distinguir los dos casos se pregunta a la base de datos si el correo tiene cuenta
     const hasAccount = await emailHasAccount(email);

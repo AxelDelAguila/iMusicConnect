@@ -17,7 +17,6 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
   const [error, setError] = useState<SignUpError | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Pasa a true la primera vez que se pulsa "Crear cuenta": desde entonces se marcan los campos vacíos
   const [triedSubmit, setTriedSubmit] = useState(false);
@@ -35,7 +34,6 @@ export default function RegisterScreen() {
     setTriedSubmit(true);
     if (empty.username || empty.email || empty.password || empty.repeatPassword) {
       setError(null);
-      setNotice(null);
       return;
     }
 
@@ -54,7 +52,6 @@ export default function RegisterScreen() {
     }
 
     setError(null);
-    setNotice(null);
     setLoading(true);
     let hasSession: boolean;
     try {
@@ -72,8 +69,8 @@ export default function RegisterScreen() {
       showToast(`¡Bienvenido/a, ${username.trim()}!`);
       router.dismissTo('/');
     } else {
-      // "Confirm email" activado en Supabase: la sesión no se inicia hasta confirmar el correo
-      setNotice(`¡Bienvenido/a, ${username.trim()}! Te hemos enviado un correo a ${email.trim()} para confirmar tu cuenta.`);
+      // "Confirm email" activado en Supabase: la sesión no se inicia hasta verificar el correo con el código
+      router.replace({ pathname: '/verify-email', params: { email: email.trim() } });
     }
   };
 
@@ -98,7 +95,6 @@ export default function RegisterScreen() {
           ) : null}
         </Text>
       )}
-      {notice && <Text style={styles.notice}>{notice}</Text>}
       <Button title={loading ? 'Creando cuenta…' : 'Crear cuenta'} onPress={onSubmit} disabled={loading} />
     </ScrollView>
   );
@@ -121,5 +117,4 @@ const styles = StyleSheet.create({
   inputError: { borderColor: '#c00' },
   error: { color: '#c00' },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
-  notice: { color: '#1b5e20' },
 });
