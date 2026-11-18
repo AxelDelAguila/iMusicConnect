@@ -32,7 +32,10 @@ export default function RootLayout() {
             <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
             <Stack.Screen
               name="users/[id]"
-              options={{ title: 'Perfil de usuario' }}
+              options={{
+                title: 'Perfil de usuario',
+                headerBackButtonDisplayMode: 'minimal',
+              }}
             />
 
             {/* Requieren sesión (RLS): publicar y crear eventos */}

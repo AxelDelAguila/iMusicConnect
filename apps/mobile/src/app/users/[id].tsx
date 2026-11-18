@@ -44,6 +44,7 @@ export default function UserProfileScreen() {
     unfollow,
   } = useFollowUser(userId);
 
+
   type UserReview = {
     id: string;
     rating: number;
@@ -53,7 +54,12 @@ export default function UserProfileScreen() {
     album_id: string | null;
     track_id: string | null;
     event_id: string | null;
+    artist: { name: string } | null;
+    event: { title: string } | null;
+    album: { title: string } | null;
+    track: { title: string } | null;
   };
+
 
   useEffect(() => {
     let active = true;
@@ -89,25 +95,37 @@ export default function UserProfileScreen() {
     async function loadReviews() {
       setReviewsLoading(true);
 
+
       const { data, error: reviewsError } = await supabase
         .from('reviews')
-        .select(
-            'id, rating, comment, created_at, artist_profile_id, album_id, track_id, event_id'
-        )
+        .select(`
+    id,
+    rating,
+    comment,
+    created_at,
+    artist_profile_id,
+    album_id,
+    track_id,
+    event_id,
+    artist:artist_profiles(name),
+    event:events(title),
+    album:albums(title),
+    track:tracks(title)
+  `)
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
-        if (!active) return;
+      if (!active) return;
 
       if (reviewsError) {
         console.error('Error cargando reseñas:', reviewsError);
         setReviews([]);
       } else {
         setReviews(data ?? []);
-    }
+      }
 
-    setReviewsLoading(false);
-  }
+      setReviewsLoading(false);
+    }
     void loadReviews();
     void loadProfile();
 
@@ -193,87 +211,101 @@ export default function UserProfileScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
-      contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-      <View style={styles.header}>
-    {profile.avatar_url ? (
-      <Image
-        source={{ uri: profile.avatar_url }}
-        style={styles.avatar}
-      />
-    ) : (
-      <View style={styles.avatarPlaceholder}>
-        <Text style={styles.avatarInitial}>
-          {(profile.display_name || profile.username || 'U')
-            .charAt(0)
-            .toUpperCase()}
-        </Text>
-      </View>
-    )}
-
-    <View style={styles.headerInfo}>
-      <Text style={styles.name}>
-        {profile.display_name || profile.username || 'Usuario'}
-    </Text>
-
-      {profile.username && (
-          <Text style={styles.muted}>@{profile.username}</Text>
-        )}
-      </View>
-    </View>
-
-      <View style={styles.bioSection}>
-        <Text style={styles.sectionTitle}>Sobre mí</Text>
-        <Text style={styles.bio}>
-          {profile.bio || 'Este usuario todavía no ha añadido una biografía.'}
-        </Text>
-      </View>
-      <View style={styles.reviewsSection}>
-  <Text style={styles.sectionTitle}>Reseñas</Text>
-
-  {reviewsLoading ? (
-    <ActivityIndicator />
-      ) : reviews.length === 0 ? (
-      <Text style={styles.muted}>
-          Este usuario todavía no ha publicado reseñas.
-        </Text>
-      ) : (
-        reviews.map((review) => (
-          <View key={review.id} style={styles.reviewCard}>
-            <Text style={styles.reviewRating}>
-              {'★'.repeat(review.rating)}
-              {'☆'.repeat(5 - review.rating)}
-            </Text>
-
-            {review.comment && (
-              <Text style={styles.bio}>{review.comment}</Text>
-            )}
-
-            <Text style={styles.muted}>
-              {new Date(review.created_at).toLocaleDateString('es-ES')}
-            </Text>
-          </View>
-        ))
-      )}
-    </View>
-
-      {!isOwnProfile && (
-        <View style={styles.follow}>
-          {isLoading ? (
-            <ActivityIndicator />
-          ) : (
-            <FollowButton
-              isFollowing={isFollowing}
-              onPress={() => void handleFollow()}
+        <View style={styles.header}>
+          {profile.avatar_url ? (
+            <Image
+              source={{ uri: profile.avatar_url }}
+              style={styles.avatar}
             />
+          ) : (
+            <View style={styles.avatarPlaceholder}>
+              <Text style={styles.avatarInitial}>
+                {(profile.display_name || profile.username || 'U')
+                  .charAt(0)
+                  .toUpperCase()}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.headerInfo}>
+            <Text style={styles.name}>
+              {profile.display_name || profile.username || 'Usuario'}
+            </Text>
+
+            {profile.username && (
+              <Text style={styles.muted}>@{profile.username}</Text>
+            )}
+          </View>
+        </View>
+
+        <View style={styles.bioSection}>
+          <Text style={styles.sectionTitle}>Sobre mí</Text>
+          <Text style={styles.bio}>
+            {profile.bio || 'Este usuario todavía no ha añadido una biografía.'}
+          </Text>
+        </View>
+        <View style={styles.reviewsSection}>
+          <Text style={styles.sectionTitle}>Reseñas</Text>
+
+          {reviewsLoading ? (
+            <ActivityIndicator />
+          ) : reviews.length === 0 ? (
+            <Text style={styles.muted}>
+              Este usuario todavía no ha publicado reseñas.
+            </Text>
+          ) : (
+
+            reviews.map((review) => (
+              <View key={review.id} style={styles.reviewCard}>
+                <Text style={styles.reviewTarget}>
+                  {review.event_id
+                    ? `Evento: ${review.event?.title ?? 'Evento desconocido'}`
+                    : review.album_id
+                      ? `Álbum: ${review.album?.title ?? 'Álbum desconocido'}`
+                      : review.track_id
+                        ? `Canción: ${review.track?.title ?? 'Canción desconocida'}`
+                        : review.artist_profile_id
+                          ? `Artista: ${review.artist?.name ?? 'Artista desconocido'}`
+                          : 'Reseña'}
+                </Text>
+
+                <Text style={styles.reviewRating}>
+
+                  {'★'.repeat(review.rating)}
+                  {'☆'.repeat(5 - review.rating)}
+                </Text>
+
+                {review.comment && (
+                  <Text style={styles.bio}>{review.comment}</Text>
+                )}
+
+                <Text style={styles.muted}>
+                  {new Date(review.created_at).toLocaleDateString('es-ES')}
+                </Text>
+              </View>
+            ))
           )}
         </View>
-      )}
-      <Text style={styles.muted}>
-        Seguidores: {followerCount ?? '—'}
-      </Text>
-      {error && <Text style={styles.error}>{error}</Text>}
+
+        {!isOwnProfile && (
+          <View style={styles.follow}>
+            {isLoading ? (
+              <ActivityIndicator />
+            ) : (
+              <FollowButton
+                isFollowing={isFollowing}
+                onPress={() => void handleFollow()}
+              />
+            )}
+          </View>
+        )}
+        <Text style={styles.muted}>
+          Seguidores: {followerCount ?? '—'}
+        </Text>
+        {error && <Text style={styles.error}>{error}</Text>}
       </ScrollView>
     </SafeAreaView>
   );
@@ -311,9 +343,9 @@ const styles = StyleSheet.create({
     color: '#D32F2F',
   },
   header: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
   },
   headerInfo: {
     flex: 1,
@@ -335,7 +367,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     gap: 16,
     paddingBottom: 32,
-    },
+  },
   bioSection: {
     marginTop: 12,
     gap: 8,
@@ -346,8 +378,8 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   reviewsSection: {
-  marginTop: 20,
-  gap: 12,
+    marginTop: 20,
+    gap: 12,
   },
   reviewCard: {
     padding: 16,
@@ -355,9 +387,15 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 12,
     gap: 8,
-    },
+  },
   reviewRating: {
     fontSize: 20,
     color: colors.accent,
+  },
+  reviewTarget: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.text,
+    marginBottom: 6,
   },
 });
