@@ -11,6 +11,7 @@ export function useMapPoints(
   center: Coordinates,
   radiusKm: number,
   artistType: ArtistTypeFilter,
+  query = '',
 ) {
   const [points, setPoints] = useState<MapPoint[]>([]);
   const [status, setStatus] = useState<MapPointsStatus>('loading');
@@ -24,7 +25,7 @@ export function useMapPoints(
 
     // Pequeña espera para no lanzar una consulta por cada cambio rápido (p. ej. al pulsar radios).
     const timer = setTimeout(() => {
-      fetchNearbyMapPoints({ latitude, longitude }, radiusKm, artistType)
+      fetchNearbyMapPoints({ latitude, longitude }, radiusKm, artistType, query)
         .then((result) => {
           if (cancelled) return;
           setPoints(result);
@@ -39,7 +40,7 @@ export function useMapPoints(
       cancelled = true; // descarta respuestas de consultas ya obsoletas
       clearTimeout(timer);
     };
-  }, [latitude, longitude, radiusKm, artistType, attempt]);
+  }, [latitude, longitude, radiusKm, artistType, query, attempt]);
 
   const refetch = useCallback(() => setAttempt((n) => n + 1), []);
 
