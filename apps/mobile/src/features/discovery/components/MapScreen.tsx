@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MapView, { Circle, type Region } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocation, type LocationStatus } from '../../../hooks/useLocation';
 import type { Place } from '../../../hooks/usePlaceSearch';
 import { DEFAULT_CENTER, DEFAULT_CITY, DEFAULT_FILTERS } from '../constants';
+import { matchesDateFilter } from '../date-filter';
 import { useMapPoints } from '../hooks/useMapPoints';
 import type { Coordinates, MapFilters, MapPoint } from '../types';
 import { ArtistSheet } from './ArtistSheet';
@@ -41,7 +42,9 @@ export function MapScreen() {
   const filtersActive =
     artistType !== DEFAULT_FILTERS.artistType ||
     radiusKm !== DEFAULT_FILTERS.radiusKm ||
-    genres.length > 0;
+    genres.length > 0 ||
+    filters.dateFrom !== null ||
+    filters.dateTo !== null;
 
   // Lugar elegido en el buscador. Si es null, se usa el GPS.
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
@@ -54,7 +57,12 @@ export function MapScreen() {
   const center = selectedPlace?.coords ?? coords ?? DEFAULT_CENTER;
 
   // Artistas y eventos de la base de datos dentro del radio y con los filtros (lo hace Supabase).
-  const { points, status: pointsStatus, refetch } = useMapPoints(center, radiusKm, artistType, '', genres);
+  // Géneros (y texto) se filtran en Supabase; las fechas se aplican aquí sin recargar.
+  const { points: nearbyPoints, status: pointsStatus, refetch } = useMapPoints(center, radiusKm, artistType, '', genres);
+  const points = useMemo(
+    () => nearbyPoints.filter((point) => matchesDateFilter(point, filters)),
+    [nearbyPoints, filters],
+  );
 
   // La primera vez que llega el GPS, la cámara vuela a tu posición.
   const hasCentered = useRef(false);
@@ -122,7 +130,7 @@ export function MapScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <Text style={styles.logo}>RADIO</Text>
+        <Text style={styles.logo}>Eventos cerca de mí</Text>
         <Pressable
           style={styles.locationPill}
           onPress={() => setSearchOpen(true)}
@@ -140,14 +148,14 @@ export function MapScreen() {
             <Text style={styles.notice}>No se pudieron cargar los datos. Toca para reintentar.</Text>
           </Pressable>
         ) : pointsStatus === 'loading' && points.length === 0 ? (
-          <Text style={styles.count}>Cargando artistas y eventos…</Text>
+          <Text style={styles.count}>Cargando eventos…</Text>
         ) : (
           <Text style={styles.count}>
             {points.length > 0
-              ? `${points.length} artistas y eventos en esta zona`
+              ? `${points.length} ${points.length === 1 ? 'evento' : 'eventos'} en esta zona`
               : filtersActive
-                ? 'Ningún artista ni evento cumple los filtros en esta zona.'
-                : 'No hay artistas ni eventos en esta zona todavía.'}
+                ? 'Ningún evento cumple los filtros en esta zona.'
+                : 'No hay eventos en esta zona todavía.'}
           </Text>
         )}
       </View>

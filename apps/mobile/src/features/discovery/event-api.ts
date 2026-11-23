@@ -17,6 +17,7 @@ export interface EventInfo {
   venue_id: string | null;
   status: EventStatus;
   genres: string[];
+  price: number | string | null; // numeric de Postgres; null en eventos antiguos sin precio
 }
 
 export interface EventArtist {
@@ -34,16 +35,24 @@ export interface EventDetail {
   city: string | null;
 }
 
+/** El evento no existe (borrado o enlace no válido). */
+export class EventNotFoundError extends Error {
+  constructor() {
+    super('Evento no encontrado');
+    this.name = 'EventNotFoundError';
+  }
+}
+
 /** Ficha de un evento: datos, artistas que actúan y sala. */
 export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
   const [eventRes, guestsRes] = await Promise.all([
     supabase
       .from('events')
       .select(
-        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id,status,genres',
+        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id,status,genres,price',
       )
       .eq('id', eventId)
-      .single(),
+      .maybeSingle(),
     supabase
       .from('event_artists')
       .select('artist_profile_id,position')
@@ -51,6 +60,7 @@ export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
       .order('position', { ascending: true }),
   ]);
   if (eventRes.error) throw eventRes.error;
+  if (!eventRes.data) throw new EventNotFoundError();
   if (guestsRes.error) throw guestsRes.error;
 
   const event = eventRes.data as EventInfo;

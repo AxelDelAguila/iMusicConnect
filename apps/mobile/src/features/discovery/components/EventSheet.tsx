@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import CreateReviewForm from '../../artists/components/CreateReviewForm';
-import ReviewSummaryCard from '../../ai-summary/components/ReviewSummaryCard';
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Image,
@@ -20,9 +19,11 @@ import { useCancelEvent } from '@/features/events/api/cancel-event';
 import { useMyOrganizers } from '@/features/events/api/get-my-organizers';
 import { toUserMessage } from '@/lib/errors';
 
-import type { EventArtist } from '../event-api';
-import { useEventDetail } from '../hooks/useEventDetail';
+import { EventReviews } from '../../reviews/components/EventReviews';
 import { PIN_COLORS } from '../constants';
+import type { EventArtist } from '../event-api';
+import { EVENT_PLACEHOLDER, formatPrice, formatWhen, isWebUrl } from '../event-format';
+import { useEventDetail } from '../hooks/useEventDetail';
 import type { MapPoint } from '../types';
 import { BottomSheet } from './BottomSheet';
 
@@ -37,24 +38,6 @@ interface Props {
 
 const TYPE_LABEL = { solo: 'Solista', band: 'Banda' } as const;
 
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function formatWhen(startsAt: string, endsAt: string | null): string {
-  const start = new Date(startsAt);
-  const date = capitalize(
-    start.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }),
-  );
-  const time = (d: Date) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return endsAt ? `${date} Â· ${time(start)} - ${time(new Date(endsAt))}` : `${date} Â· ${time(start)}`;
-}
-
-// Solo se abren enlaces web: la URL viene de la base de datos.
-function isWebUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url);
-}
-
 function ArtistRow({ artist }: { artist: EventArtist }) {
   return (
     <View style={styles.row}>
@@ -62,7 +45,7 @@ function ArtistRow({ artist }: { artist: EventArtist }) {
         <Image source={{ uri: artist.avatar_url }} style={styles.smallAvatar} />
       ) : (
         <View style={[styles.smallAvatar, styles.artistPlaceholder]}>
-          <Text style={styles.note}>â™ª</Text>
+          <Text style={styles.note}>♪</Text>
         </View>
       )}
       <View style={styles.flex}>
@@ -77,7 +60,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed, o
   const { detail, status, retry } = useEventDetail(point.entityId);
   const event = detail?.event;
   const ticketUrl = event?.ticket_url && isWebUrl(event.ticket_url) ? event.ticket_url : null;
-  const [showReviewForm, setShowReviewForm] = useState(false);
+  const price = event ? formatPrice(event.price) : null;
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const { session } = useSession();
   const { data: organizers = [] } = useMyOrganizers(session?.user.id);
@@ -93,7 +76,11 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed, o
         (o.type === 'venue' && o.id === event.venue_id),
     );
 
-  const handleConfirmCancel = () => {
+  function openEvent() {
+    router.push({ pathname: '/events/[id]', params: { id: point.entityId } });
+  }
+
+  function handleConfirmCancel() {
     const eventId = point.entityId;
     setConfirmCancelOpen(false);
     cancelEvent.mutate(eventId, {
@@ -103,31 +90,35 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed, o
       },
       onError: (error) => showToast(toUserMessage(error)),
     });
-  };
+  }
 
   // Cabecera: la vista resumida del evento, siempre visible.
   const header = (
     <View style={styles.header}>
-      {event?.picture_url ? (
-        <Image source={{ uri: event.picture_url }} style={styles.picture} />
-      ) : (
-        <View style={[styles.picture, styles.picturePlaceholder]}>
-          <Text style={styles.ticket}>ðŸŽ«</Text>
+      <View style={styles.headerRow}>
+        <Image
+          source={event?.picture_url ? { uri: event.picture_url } : EVENT_PLACEHOLDER}
+          style={styles.picture}
+          resizeMode="cover"
+        />
+        <View style={styles.flex}>
+          <Text style={styles.title} numberOfLines={2}>
+            {point.name}
+          </Text>
+          {event && <Text style={styles.muted}>{formatWhen(event.starts_at, event.ends_at)}</Text>}
+          <Text style={styles.muted}>
+            {[detail?.venueName, detail?.city, price, `${point.distanceKm.toFixed(1)} km`]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
         </View>
-      )}
-      <View style={styles.flex}>
-        <Text style={styles.title} numberOfLines={2}>
-          {point.name}
-        </Text>
-        {event && <Text style={styles.muted}>{formatWhen(event.starts_at, event.ends_at)}</Text>}
-        <Text style={styles.muted}>
-          {[detail?.venueName, detail?.city, `${point.distanceKm.toFixed(1)} km`]
-            .filter(Boolean)
-            .join(' Â· ')}
-        </Text>
+        <Pressable onPress={onRequestClose} accessibilityRole="button" accessibilityLabel="Cerrar ficha" hitSlop={12}>
+          <Text style={styles.close}>✕</Text>
+        </Pressable>
       </View>
-      <Pressable onPress={onRequestClose} accessibilityRole="button" accessibilityLabel="Cerrar ficha" hitSlop={12}>
-        <Text style={styles.close}>âœ•</Text>
+      {/* Página completa del evento (/events/<id>) */}
+      <Pressable style={styles.darkButton} onPress={openEvent} accessibilityRole="button">
+        <Text style={styles.darkButtonText}>Ver evento</Text>
       </Pressable>
     </View>
   );
@@ -136,6 +127,9 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed, o
     <>
       <BottomSheet height={height} closing={closing} onClosed={onClosed} header={header}>
         {status === 'loading' && <ActivityIndicator style={styles.status} />}
+        {status === 'unavailable' && (
+          <Text style={[styles.status, styles.error]}>Este evento ya no está disponible.</Text>
+        )}
         {status === 'error' && (
           <Pressable onPress={retry} accessibilityRole="button">
             <Text style={[styles.status, styles.error]}>No se pudo cargar el evento. Toca para reintentar.</Text>
@@ -148,11 +142,11 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed, o
             )}
             {ticketUrl && event.status !== 'cancelled' && (
               <Pressable
-                style={styles.ticketButton}
+                style={styles.darkButton}
                 onPress={() => void Linking.openURL(ticketUrl)}
                 accessibilityRole="link"
               >
-                <Text style={styles.ticketButtonText}>Comprar entradas</Text>
+                <Text style={styles.darkButtonText}>Comprar entradas</Text>
               </Pressable>
             )}
 
@@ -172,25 +166,9 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed, o
             <Text style={styles.itemTitle}>{detail.venueName ?? 'Sala por confirmar'}</Text>
             {detail.address ? <Text style={styles.muted}>{detail.address}</Text> : null}
 
-            {/* Overview de IA: la tarjeta gestiona su propio botón y estados */}
-            <ReviewSummaryCard targetType="event" targetId={point.entityId} />
+            {/* Resumen de IA, reseñas y botón para dejar una (en events/[id] y aquí) */}
+            {event.status !== 'cancelled' && <EventReviews eventId={point.entityId} />}
 
-            {event.status !== 'cancelled' && (
-              <Pressable
-                style={styles.reviewButton}
-                onPress={() => setShowReviewForm(true)}
-                accessibilityRole="button"
-              >
-                <Text style={styles.reviewButtonText}>Dejar reseña</Text>
-              </Pressable>
-            )}
-            {showReviewForm && event.status !== 'cancelled' && (
-              <CreateReviewForm
-                eventId={point.entityId}
-                onCancel={() => setShowReviewForm(false)}
-                onSuccess={() => setShowReviewForm(false)}
-              />
-            )}
             {canCancel && (
               <Pressable
                 style={[styles.cancelEventButton, cancelEvent.isPending && styles.disabledButton]}
@@ -221,10 +199,9 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed, o
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },
+  header: { gap: 12, paddingBottom: 12 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   picture: { width: 56, height: 56, borderRadius: 10 },
-  picturePlaceholder: { backgroundColor: PIN_COLORS.event, alignItems: 'center', justifyContent: 'center' },
-  ticket: { fontSize: 24 },
   flex: { flex: 1 },
   title: { fontSize: 18, fontWeight: '700', color: '#1F2430' },
   muted: { fontSize: 13, color: '#5B6170' },
@@ -233,13 +210,13 @@ const styles = StyleSheet.create({
   error: { color: '#8A6D00' },
   cancelled: { fontSize: 14, fontWeight: '600', color: '#8A6D00' },
   content: { paddingBottom: 32, gap: 8 },
-  ticketButton: {
+  darkButton: {
     backgroundColor: '#2F2F3A',
     borderRadius: 24,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  ticketButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  darkButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   description: { fontSize: 14, color: '#1F2430', lineHeight: 20 },
   section: { fontSize: 15, fontWeight: '700', color: '#1F2430', marginTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
@@ -247,18 +224,6 @@ const styles = StyleSheet.create({
   artistPlaceholder: { backgroundColor: PIN_COLORS.artist, alignItems: 'center', justifyContent: 'center' },
   note: { color: PIN_COLORS.artistIcon, fontSize: 20 },
   itemTitle: { fontSize: 14, fontWeight: '600', color: '#1F2430' },
-  reviewButton: {
-    backgroundColor: '#2F2F3A',
-    borderRadius: 24,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  reviewButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
-  },
   cancelEventButton: {
     backgroundColor: '#fff',
     borderWidth: 1,

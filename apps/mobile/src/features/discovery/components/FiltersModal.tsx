@@ -4,7 +4,9 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { MUSIC_GENRES, normalizeGenres } from '@/constants/music-genres';
 
 import { ARTIST_TYPE_OPTIONS, DEFAULT_FILTERS, RADIUS_OPTIONS_KM } from '../constants';
+import { formatDay, startOfToday } from '../date-filter';
 import type { MapFilters } from '../types';
+import { DateField } from './DateField';
 
 interface Props {
   visible: boolean;
@@ -29,9 +31,17 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
   // Borrador: los cambios solo se aplican al pulsar "Aplicar filtros".
   const [draft, setDraft] = useState<MapFilters>(filters);
+  // No se pueden elegir días anteriores a hoy (se recalcula al abrir, por si cambia el día).
+  const [today, setToday] = useState(startOfToday);
 
   useEffect(() => {
-    if (visible) setDraft(filters);
+    if (!visible) return;
+    const now = startOfToday();
+    setToday(now);
+    // Si la app llevaba abierta desde otro día, las fechas ya pasadas se descartan.
+    const dateTo = filters.dateTo && filters.dateTo >= now ? filters.dateTo : null;
+    const dateFrom = filters.dateFrom && filters.dateFrom < now ? (dateTo ? now : null) : filters.dateFrom;
+    setDraft({ ...filters, dateFrom, dateTo });
   }, [visible, filters]);
 
   // Varios géneros seleccionados: basta con que coincida uno (OR en la RPC).
@@ -92,6 +102,40 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
           ))}
         </View>
 
+        <Text style={styles.section}>Fecha de los eventos</Text>
+        <View style={styles.dates}>
+          <DateField
+            label="Desde"
+            value={draft.dateFrom}
+            minimumDate={today}
+            placeholder="Cualquier fecha"
+            onChange={(dateFrom) =>
+              setDraft({
+                ...draft,
+                dateFrom,
+                // Sin inicio no hay rango; y un fin anterior al nuevo inicio ya no vale.
+                dateTo: dateFrom && draft.dateTo && draft.dateTo >= dateFrom ? draft.dateTo : null,
+              })
+            }
+          />
+          <DateField
+            label="Hasta (opcional)"
+            value={draft.dateTo}
+            minimumDate={draft.dateFrom ?? today}
+            placeholder="Mismo día"
+            onChange={(dateTo) =>
+              setDraft({ ...draft, dateTo, dateFrom: draft.dateFrom ?? (dateTo ? today : null) })
+            }
+          />
+        </View>
+        <Text style={styles.hint}>
+          {draft.dateFrom
+            ? draft.dateTo && draft.dateTo.getTime() !== draft.dateFrom.getTime()
+              ? `Eventos del ${formatDay(draft.dateFrom)} al ${formatDay(draft.dateTo)}.`
+              : `Eventos del ${formatDay(draft.dateFrom)}.`
+            : 'Se muestran todos los eventos próximos.'}
+        </Text>
+
         <View style={styles.actions}>
           <Pressable
             style={styles.apply}
@@ -143,6 +187,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
+  dates: { flexDirection: 'row', gap: 12 },
+  hint: { fontSize: 12, color: '#5B6170' },
   chipActive: { backgroundColor: '#2F2F3A', borderColor: '#2F2F3A' },
   chipText: { fontSize: 14, color: '#1F2430' },
   chipTextActive: { color: '#fff' },

@@ -17,6 +17,8 @@ export interface MapPoint {
   distanceKm: number;
   /** Etiquetas de género musical de la artista o del evento. */
   genres: string[];
+  /** Inicio del evento (ISO). null en artistas. */
+  startsAt: string | null;
 }
 
 export interface Coordinates {
@@ -29,4 +31,8 @@ export interface MapFilters {
   radiusKm: number;
   /** Varios géneros = OR (basta con que uno coincida). */
   genres: string[];
+  /** Primer día del rango (medianoche local). null = cualquier fecha. */
+  dateFrom: Date | null;
+  /** Último día del rango, incluido. null = solo el día de `dateFrom`. */
+  dateTo: Date | null;
 }

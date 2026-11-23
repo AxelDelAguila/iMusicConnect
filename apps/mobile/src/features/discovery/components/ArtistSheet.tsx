@@ -76,9 +76,22 @@ function ReviewRow({ review }: { review: ArtistReview }) {
   return (
     <View style={styles.review}>
       <View style={styles.reviewHeader}>
-        <Text style={styles.itemTitle}>{review.authorName}</Text>
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: '/users/[id]',
+              params: { id: review.userId },
+            })
+          }
+          accessibilityRole="button"
+          accessibilityLabel={`Ver perfil de ${review.authorName}`}
+        >
+          <Text style={styles.itemTitle}>{review.authorName}</Text>
+        </Pressable>
+
         <Text style={styles.muted}>{review.created_at.slice(0, 10)}</Text>
       </View>
+
       <Stars rating={review.rating} />
       {review.comment ? <Text style={styles.comment}>{review.comment}</Text> : null}
     </View>
