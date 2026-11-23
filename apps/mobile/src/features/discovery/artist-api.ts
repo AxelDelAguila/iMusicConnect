@@ -31,6 +31,7 @@ export interface ArtistAlbum {
 
 export interface ArtistReview {
   id: string;
+  userId: string;
   rating: number;
   comment: string | null;
   created_at: string;
@@ -43,10 +44,12 @@ export interface ArtistDetail {
   ratingCount: number;
   reviews: ArtistReview[];
   albums: ArtistAlbum[];
-  events: ArtistEvent[];
+  events: ArtistEvent[]; // Próximos, del más cercano al más lejano
+  pastEvents: ArtistEvent[]; // Pasados, del más reciente al más antiguo (sin cancelados)
 }
 
 const MAX_EVENTS = 5;
+const MAX_PAST_EVENTS = 10;
 const MAX_ALBUMS = 5;
 const MAX_REVIEWS_SHOWN = 5;
 
@@ -61,7 +64,9 @@ export async function fetchArtistDetail(artistId: string): Promise<ArtistDetail>
   const guestIds = (guestEvents.data ?? []).map((row) => row.event_id as string);
   const eventFilter = [`artist_profile_id.eq.${artistId}`, ...(guestIds.length ? [`id.in.(${guestIds.join(',')})`] : [])].join(',');
 
-  const [profile, reviews, albums, events] = await Promise.all([
+  const now = new Date().toISOString();
+
+  const [profile, reviews, albums, events, pastEvents] = await Promise.all([
     supabase
       .from('artist_profiles')
       .select('id,name,type,bio,avatar_url,city,country,formed_year,is_verified,is_available_for_booking')
@@ -83,16 +88,26 @@ export async function fetchArtistDetail(artistId: string): Promise<ArtistDetail>
       .from('events')
       .select('id,title,venue_name,starts_at')
       .eq('status', 'scheduled')
-      .gte('starts_at', new Date().toISOString())
+      .gte('starts_at', now)
       .or(eventFilter)
       .order('starts_at', { ascending: true })
       .limit(MAX_EVENTS),
+    // Pasados: los que siguen como 'scheduled' (nadie los cerró) y los 'finished'; nunca los cancelados
+    supabase
+      .from('events')
+      .select('id,title,venue_name,starts_at')
+      .in('status', ['scheduled', 'finished'])
+      .lt('starts_at', now)
+      .or(eventFilter)
+      .order('starts_at', { ascending: false })
+      .limit(MAX_PAST_EVENTS),
   ]);
 
   if (profile.error) throw profile.error;
   if (reviews.error) throw reviews.error;
   if (albums.error) throw albums.error;
   if (events.error) throw events.error;
+  if (pastEvents.error) throw pastEvents.error;
 
   const reviewRows = reviews.data ?? [];
   const shown = reviewRows.slice(0, MAX_REVIEWS_SHOWN);
@@ -119,6 +134,7 @@ export async function fetchArtistDetail(artistId: string): Promise<ArtistDetail>
     ratingCount,
     reviews: shown.map((r) => ({
       id: r.id as string,
+      userId: r.user_id as string,
       rating: r.rating as number,
       comment: (r.comment ?? null) as string | null,
       created_at: r.created_at as string,
@@ -126,5 +142,6 @@ export async function fetchArtistDetail(artistId: string): Promise<ArtistDetail>
     })),
     albums: (albums.data ?? []) as ArtistAlbum[],
     events: (events.data ?? []) as ArtistEvent[],
+    pastEvents: (pastEvents.data ?? []) as ArtistEvent[],
   };
 }

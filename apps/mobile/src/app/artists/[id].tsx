@@ -1,4 +1,4 @@
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -18,6 +18,7 @@ import { useArtistPage } from '@/features/artists/hooks/useArtistPage';
 import { toArtistEvents, toHeaderProps } from '@/features/artists/mappers/artistDetailMapper';
 import { useFollows } from '@/features/follows/FollowsContext';
 import { colors } from '@/theme/colors';
+import { ArtistReviews } from '@/features/artists/components/ArtistReviews';
 
 // Pantalla de "Usuario visualiza perfil de artista". La ruta es /artists/<id> (UUID de artist_profiles).
 // Datos de Supabase: perfil, valoraciones y próximos eventos (useArtistPage).
@@ -127,8 +128,12 @@ export default function ArtistProfileScreen() {
           onBack={() => router.back()}
         />
         <ArtistBioAndMedia bio={detail.profile.bio} />
+        <ArtistReviews reviews={detail.reviews} />
         <ArtistEventsTabs
           events={toArtistEvents(detail)}
+          onPressEvent={(event) =>
+            router.push({ pathname: '/events/[id]', params: { id: event.id } })
+          }
           isFollowing={following}
           onFollow={() => void handleFollow()}
         />

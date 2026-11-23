@@ -68,6 +68,8 @@ function RootNavigator() {
       <Stack.Protected guard={showApp} redirectTo="/welcome">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="artists/[id]" />
+        <Stack.Screen name="events/[id]" />
+        <Stack.Screen name="users/[id]" options={{ headerShown: true, title: 'Perfil de usuario', headerBackButtonDisplayMode: 'minimal' }} />
         {/* Requieren sesión (RLS): publicar y crear eventos */}
         <Stack.Screen name="artist/[id]/new-post" options={{ headerShown: true, title: 'Nueva publicación', presentation: 'modal' }} />
         <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Nuevo evento', presentation: 'modal' }} />

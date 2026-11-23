@@ -1,6 +1,7 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useMutation } from '@tanstack/react-query';
-
+import { reviewSummaryStatusQueryKey } from '@/features/ai-summary/api/useReviewSummaryStatus';
+import { eventReviewsQueryKey } from '@/features/reviews/api/event-reviews';
 import { createEventReview } from '../services/reviewService';
 
 type CreateReviewInput = {
@@ -10,8 +11,14 @@ type CreateReviewInput = {
 };
 
 export function useCreateReview() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ eventId, rating, comment }: CreateReviewInput) =>
       createEventReview(eventId, rating, comment),
+    // La reseña nueva aparece en la lista y cuenta para el resumen de IA
+    onSuccess: (_data, { eventId }) => {
+      void queryClient.invalidateQueries({ queryKey: eventReviewsQueryKey(eventId) });
+      void queryClient.invalidateQueries({ queryKey: reviewSummaryStatusQueryKey('event', eventId) });
+    },
   });
 }
