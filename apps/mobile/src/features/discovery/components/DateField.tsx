@@ -1,6 +1,9 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
+
 import { formatDay, startOfDay } from '../date-filter';
 
 interface Props {
@@ -64,20 +67,21 @@ export function DateField({ label, value, onChange, minimumDate, placeholder }: 
   );
 }
 
+// Estilo del diseño final: pastilla blanca como los chips «marcados» de los filtros
 const styles = StyleSheet.create({
   container: { flex: 1, gap: 4 },
-  label: { fontSize: 12, color: '#5B6170' },
+  label: typography.body,
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   button: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: '#D9DCE3',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    height: 40,
+    justifyContent: 'center',
+    borderRadius: 100,
+    paddingHorizontal: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
   },
-  buttonActive: { borderColor: '#2F2F3A' },
-  buttonText: { fontSize: 14, color: '#1F2430' },
-  placeholder: { color: '#8A8F9C' },
-  clear: { fontSize: 14, color: '#5B6170' },
+  buttonActive: { backgroundColor: colors.card },
+  buttonText: typography.bodyLarge,
+  placeholder: { opacity: 0.6 },
+  clear: { ...typography.bodyLarge, paddingHorizontal: 4 },
 });

@@ -1,15 +1,21 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { useToast } from '@/components/ToastProvider';
+import { CtaButton } from '@/components/ui/CtaButton';
 import { RESEND_COOLDOWN_SECONDS, resendConfirmation } from '@/features/auth/api/resend-confirmation';
 import { verifyEmail } from '@/features/auth/api/verify-email';
+import { AuthLayout } from '@/features/auth/components/AuthLayout';
+import { PillInput } from '@/features/auth/components/PillInput';
 import { getVerifyError } from '@/features/auth/verify-errors';
+import { colors } from '@/theme/colors';
+import { fonts, typography } from '@/theme/typography';
 
 const CODE_LENGTH = 8;
 
-// Pantalla "Verificar correo" (UT verificación de cuenta). Llega con ?email=...
+// Pantalla "Verificar correo" (UT verificación de cuenta). Sin diseño propio: mismo estilo que «Crea tu cuenta».
+// Llega con ?email=...
 // - Desde "Crear cuenta": el código ya se ha enviado al registrarse.
 // - Desde "Iniciar sesión" (?from=login): la cuenta existe sin verificar, se envía un código nuevo al abrir.
 export default function VerifyEmailScreen() {
@@ -67,17 +73,17 @@ export default function VerifyEmailScreen() {
     }
     setLoading(false);
 
-    // PA Código correcto: cuenta verificada, sesión iniciada y bienvenida en la pantalla de inicio
+    // PA Código correcto: cuenta verificada y sesión iniciada; el router lleva solo a la pantalla
+    // de inicio, donde se ve la bienvenida
     showToast(username ? `¡Bienvenido/a, ${username}!` : '¡Cuenta verificada!');
-    router.dismissTo('/');
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>
+    <AuthLayout title="Verifica tu correo" showBack>
+      <Text style={typography.bodyLarge}>
         Introduce el código de {CODE_LENGTH} dígitos que te hemos enviado a <Text style={styles.bold}>{email}</Text>
       </Text>
-      <TextInput
+      <PillInput
         style={styles.code}
         placeholder={'0'.repeat(CODE_LENGTH)}
         keyboardType="number-pad"
@@ -86,27 +92,26 @@ export default function VerifyEmailScreen() {
         maxLength={CODE_LENGTH}
         value={code}
         onChangeText={(v) => setCode(v.replace(/\D/g, ''))}
+        accessibilityLabel="Código de verificación"
       />
-      {error && <Text style={styles.error}>{error}</Text>}
-      {notice && <Text style={styles.notice}>{notice}</Text>}
-      <Button title={loading ? 'Verificando…' : 'Verificar'} onPress={onSubmit} disabled={!canSubmit} />
+      {error && <Text style={[typography.body, styles.error]}>{error}</Text>}
+      {notice && <Text style={typography.body}>{notice}</Text>}
+      <CtaButton label="Verificar" loading={loading} disabled={!canSubmit} onPress={() => void onSubmit()} />
 
-      <Pressable onPress={onResend} disabled={cooldown > 0}>
-        <Text style={[styles.link, cooldown > 0 && styles.linkDisabled]}>
+      <Pressable onPress={onResend} disabled={cooldown > 0} accessibilityRole="button">
+        <Text style={[typography.bodyLarge, styles.link, cooldown > 0 && styles.linkDisabled]}>
           {cooldown > 0 ? `Reenviar código en ${cooldown} s` : '¿No te ha llegado? Reenviar código'}
         </Text>
       </Pressable>
-    </View>
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 12, justifyContent: 'center' },
-  text: { fontSize: 15 },
-  bold: { fontWeight: '700' },
-  code: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 24, letterSpacing: 8, textAlign: 'center' },
-  error: { color: '#c00' },
-  notice: { color: '#1b5e20' },
-  link: { textAlign: 'center', fontWeight: '700', textDecorationLine: 'underline' },
-  linkDisabled: { color: '#888', fontWeight: '400', textDecorationLine: 'none' },
+  bold: { fontFamily: fonts.semiBold },
+  // El código se lee mejor grande y espaciado
+  code: { fontSize: 24, lineHeight: 28, letterSpacing: 8, textAlign: 'center' },
+  error: { color: colors.danger },
+  link: { textAlign: 'center', textDecorationLine: 'underline' },
+  linkDisabled: { opacity: 0.6, textDecorationLine: 'none' },
 });

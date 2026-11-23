@@ -1,6 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CameraIcon, GalleryIcon } from '@/components/icons/FormIcons';
+import { CloseIcon } from '@/components/icons/UiIcons';
+import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
+
 import { isAllowedMime, MAX_MEDIA, MAX_MEDIA_BYTES, type MediaAsset } from '../schemas/create-post';
 
 type Props = {
@@ -9,8 +14,11 @@ type Props = {
   disabled?: boolean;
 };
 
+// «Agregar imágenes» del diseño: tarjetas «Desde cámara» y «Desde fotos» y, debajo, lo elegido.
+// La cámara se ve desactivada: el permiso de cámara está apagado en app.json a propósito.
 export function MediaPicker({ value, onChange, disabled }: Props) {
   const remaining = MAX_MEDIA - value.length;
+  const canPick = !disabled && remaining > 0;
 
   const pick = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -45,36 +53,79 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
 
   return (
     <View style={styles.container}>
-      <ScrollView horizontal contentContainerStyle={styles.row}>
-        {value.map((m) => (
-          <Pressable key={m.uri} onPress={() => remove(m.uri)} disabled={disabled} accessibilityLabel="Quitar archivo">
-            {m.mimeType.startsWith('image/') ? (
-              <Image source={{ uri: m.uri }} style={styles.thumb} />
-            ) : (
-              <View style={[styles.thumb, styles.video]}>
-                <Text style={styles.videoText}>Vídeo</Text>
-              </View>
-            )}
-            <Text style={styles.remove}>✕</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-
-      {remaining > 0 && (
-        <Pressable onPress={pick} disabled={disabled} style={styles.add}>
-          <Text>+ Añadir foto o vídeo ({value.length}/{MAX_MEDIA})</Text>
+      <View style={styles.options}>
+        <View style={[styles.option, styles.optionDisabled]} accessibilityState={{ disabled: true }}>
+          <CameraIcon />
+          <Text style={[typography.body, styles.muted]}>Desde cámara</Text>
+        </View>
+        <Pressable
+          style={[styles.option, !canPick && styles.optionDisabled]}
+          onPress={() => void pick()}
+          disabled={!canPick}
+          accessibilityRole="button"
+          accessibilityLabel={`Elegir desde fotos (${value.length} de ${MAX_MEDIA})`}
+        >
+          <GalleryIcon />
+          <Text style={[typography.body, styles.muted]}>Desde fotos</Text>
         </Pressable>
-      )}
+      </View>
+
+      {value.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+          {value.map((m) => (
+            <View key={m.uri}>
+              {m.mimeType.startsWith('image/') ? (
+                <Image source={{ uri: m.uri }} style={styles.thumb} />
+              ) : (
+                <View style={[styles.thumb, styles.video]}>
+                  <Text style={typography.body}>Vídeo</Text>
+                </View>
+              )}
+              <Pressable
+                style={styles.remove}
+                onPress={() => remove(m.uri)}
+                disabled={disabled}
+                accessibilityRole="button"
+                accessibilityLabel="Quitar archivo"
+                hitSlop={8}
+              >
+                <CloseIcon size={14} />
+              </Pressable>
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8 },
-  row: { gap: 8 },
-  thumb: { width: 80, height: 80, borderRadius: 8, backgroundColor: '#eee' },
+  container: { gap: 16 },
+  options: { flexDirection: 'row', gap: 8 },
+  // «opcion foto»: tarjeta translúcida de 129 px de alto
+  option: {
+    flex: 1,
+    height: 129,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  optionDisabled: { opacity: 0.5 },
+  muted: { color: 'rgba(12, 12, 13, 0.6)' },
+  thumbs: { gap: 8 },
+  thumb: { width: 80, height: 80, borderRadius: 12, backgroundColor: colors.card },
   video: { alignItems: 'center', justifyContent: 'center' },
-  videoText: { color: '#555' },
-  remove: { position: 'absolute', top: 2, right: 6, color: '#fff', fontWeight: '700', textShadowColor: '#000', textShadowRadius: 2 },
-  add: { padding: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#999', borderRadius: 8, alignItems: 'center' },
+  remove: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.navGlass,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

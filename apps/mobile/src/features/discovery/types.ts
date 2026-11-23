@@ -1,6 +1,5 @@
 export type MapPointKind = 'artist' | 'event';
 export type ArtistType = 'solo' | 'band';
-export type ArtistTypeFilter = 'all' | ArtistType;
 
 export interface MapPoint {
   /** Clave única en el mapa: `${kind}-${entityId}`. */
@@ -25,10 +24,11 @@ export interface Coordinates {
 }
 
 export interface MapFilters {
-  artistType: ArtistTypeFilter;
   radiusKm: number;
   /** Primer día del rango (medianoche local). null = cualquier fecha. */
   dateFrom: Date | null;
   /** Último día del rango, incluido. null = solo el día de `dateFrom`. */
   dateTo: Date | null;
+  /** Géneros elegidos (nombres de la lista de la app, p. ej. "Hip hop"). Vacío = todos. */
+  genres: string[];
 }

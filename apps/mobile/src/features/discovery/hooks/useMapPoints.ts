@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { fetchNearbyMapPoints } from '../api';
-import type { ArtistTypeFilter, Coordinates, MapPoint } from '../types';
+import type { Coordinates, MapPoint } from '../types';
 
 export type MapPointsStatus = 'loading' | 'success' | 'error';
 
 const DEBOUNCE_MS = 300;
 
-export function useMapPoints(
-  center: Coordinates,
-  radiusKm: number,
-  artistType: ArtistTypeFilter,
-) {
+export function useMapPoints(center: Coordinates, radiusKm: number) {
   const [points, setPoints] = useState<MapPoint[]>([]);
   const [status, setStatus] = useState<MapPointsStatus>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -24,7 +20,7 @@ export function useMapPoints(
 
     // Pequeña espera para no lanzar una consulta por cada cambio rápido (p. ej. al pulsar radios).
     const timer = setTimeout(() => {
-      fetchNearbyMapPoints({ latitude, longitude }, radiusKm, artistType)
+      fetchNearbyMapPoints({ latitude, longitude }, radiusKm)
         .then((result) => {
           if (cancelled) return;
           setPoints(result);
@@ -39,7 +35,7 @@ export function useMapPoints(
       cancelled = true; // descarta respuestas de consultas ya obsoletas
       clearTimeout(timer);
     };
-  }, [latitude, longitude, radiusKm, artistType, attempt]);
+  }, [latitude, longitude, radiusKm, attempt]);
 
   const refetch = useCallback(() => setAttempt((n) => n + 1), []);
 

@@ -1,16 +1,21 @@
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { useToast } from '@/components/ToastProvider';
+import { CtaButton } from '@/components/ui/CtaButton';
 import { signInWithPassword } from '@/features/auth/api/sign-in';
+import { AuthLayout } from '@/features/auth/components/AuthLayout';
+import { PillInput } from '@/features/auth/components/PillInput';
 import { getLoginError, type LoginError } from '@/features/auth/login-errors';
 import { isValidEmail } from '@/features/auth/validate-email';
+import { colors } from '@/theme/colors';
+import { fonts, typography } from '@/theme/typography';
 
-// Pantalla "Iniciar sesión" (UT login). Se abre como modal desde Perfil o al intentar
-// seguir a una artista sin sesión (UT 909): en ese caso llega con ?from=follow.
+// Pantalla "Iniciar sesión" (UT login): la entrada de la app. Toda la app requiere sesión,
+// así que sin ella el router trae aquí (ver app/_layout.tsx). Sin diseño propio: mismo estilo
+// que «Crea tu cuenta», con el logo del Onboarding.
 export default function LoginScreen() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,29 +43,29 @@ export default function LoginScreen() {
       return;
     }
 
-    // PA Inicio de sesión correcto: aviso "Has iniciado sesión como (el correo)"
+    // PA Inicio de sesión correcto: aviso "Has iniciado sesión como (el correo)".
+    // Con la sesión iniciada, el router lleva solo a la pantalla de inicio ("Cerca de mí").
     showToast(`Has iniciado sesión como ${email.trim()}`);
-    if (from === 'follow' && router.canGoBack()) {
-      // Desde "Seguir": se vuelve a la pantalla anterior con la artista ya seguida (UT 909)
-      router.back();
-    } else {
-      // Desde Perfil: se va a la pantalla de inicio ("Cerca de mí")
-      router.dismissTo('/');
-    }
   };
 
   return (
-    <View style={styles.container}>
-      <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Contraseña" secureTextEntry value={password} onChangeText={setPassword} />
+    <AuthLayout title="Inicia sesión" showLogo>
+      <PillInput
+        placeholder="Correo"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+      />
+      <PillInput placeholder="Contraseña" secureTextEntry value={password} onChangeText={setPassword} />
       {error && (
-        <Text style={styles.error}>
+        <Text style={[typography.body, styles.error]}>
           {error.message}
           {/* PA No existe ninguna cuenta: enlace para registrarse */}
           {error.showCreateAccount ? (
             <>
               {'. '}
-              <Link href="/register" replace style={styles.link}>
+              <Link href="/register" style={styles.link}>
                 Crear cuenta
               </Link>
             </>
@@ -69,28 +74,29 @@ export default function LoginScreen() {
           {error.showVerify ? (
             <>
               {'. '}
-              <Link href={{ pathname: '/verify-email', params: { email: email.trim(), from: 'login' } }} replace style={styles.link}>
+              <Link
+                href={{ pathname: '/verify-email', params: { email: email.trim(), from: 'login' } }}
+                style={styles.link}
+              >
                 Verificar cuenta
               </Link>
             </>
           ) : null}
         </Text>
       )}
-      <Button title={loading ? 'Iniciando sesión…' : 'Iniciar sesión'} onPress={onSubmit} disabled={!canSubmit} />
-      <Text style={styles.footer}>
+      <CtaButton label="Iniciar sesión" loading={loading} disabled={!canSubmit} onPress={() => void onSubmit()} />
+      <Text style={[typography.bodyLarge, styles.footer]}>
         ¿No tienes cuenta?{' '}
-        <Link href="/register" replace style={styles.link}>
+        <Link href="/register" style={styles.link}>
           Crear cuenta
         </Link>
       </Text>
-    </View>
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 12, justifyContent: 'center' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12 },
-  error: { color: '#c00' },
-  link: { fontWeight: '700', textDecorationLine: 'underline' },
-  footer: { textAlign: 'center', marginTop: 8 },
+  error: { color: colors.danger },
+  link: { fontFamily: fonts.semiBold, textDecorationLine: 'underline', color: colors.ink },
+  footer: { textAlign: 'center' },
 });

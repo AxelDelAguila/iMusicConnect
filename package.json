@@ -1,7 +1,7 @@
 {
   "name": "imusicconnect",
-  "private":true,
-  "workspaces":[
+  "private": true,
+  "workspaces": [
     "apps/*",
     "packages/*"
   ],
@@ -15,5 +15,8 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "devDependencies": {
+    "supabase": "^3.2.0"
+  }
 }

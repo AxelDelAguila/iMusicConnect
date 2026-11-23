@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
+
+import { ScreenBackground } from '@/components/ScreenBackground';
 
 import { useToast } from '@/components/ToastProvider';
 import { colors } from '@/theme/colors';
@@ -30,9 +32,9 @@ export function RequireAccess({ allow, children }: Props) {
 
   if (!allowed) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
+      <ScreenBackground style={styles.center}>
+        <ActivityIndicator color={colors.ink} />
+      </ScreenBackground>
     );
   }
 
@@ -41,9 +43,7 @@ export function RequireAccess({ allow, children }: Props) {
 
 const styles = StyleSheet.create({
   center: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
   },
 });

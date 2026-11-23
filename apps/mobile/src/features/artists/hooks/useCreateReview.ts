@@ -8,13 +8,14 @@ type CreateReviewInput = {
   eventId: string;
   rating: number;
   comment: string;
+  artistId?: string;
 };
 
 export function useCreateReview() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ eventId, rating, comment }: CreateReviewInput) =>
-      createEventReview(eventId, rating, comment),
+    mutationFn: ({ eventId, rating, comment, artistId }: CreateReviewInput) =>
+      createEventReview(eventId, rating, comment, artistId),
     // La reseña nueva aparece en la lista y cuenta para el resumen de IA
     onSuccess: (_data, { eventId }) => {
       void queryClient.invalidateQueries({ queryKey: eventReviewsQueryKey(eventId) });
