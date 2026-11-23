@@ -1,4 +1,4 @@
-
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
@@ -7,17 +7,22 @@ import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/features/auth/api/use-session';
 import { FollowsProvider } from '@/features/follows/FollowsContext';
 import { AppProvider } from '@/providers/app-provider';
+import { fontAssets } from '@/theme/typography';
 
 export default function RootLayout() {
   const { session, isLoading } = useSession();
+  // Rethink Sans (diseño final). Si falla la carga se sigue con la fuente del sistema.
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
 
-  if (isLoading) {
+  if (isLoading || (!fontsLoaded && !fontError)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator />
       </View>
     );
   }
+
+  const signedIn = !!session;
 
   return (
     <AppProvider>
@@ -26,30 +31,32 @@ export default function RootLayout() {
         {/* Mensajes breves visibles en todas las pantallas */}
         <ToastProvider>
           <StatusBar style="dark" />
-          <Stack>
-            {/* Públicas: la app abre directamente en las pestañas */}
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
-            <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="users/[id]"
-              options={{
-                title: 'Perfil de usuario',
-                headerBackButtonDisplayMode: 'minimal',
-              }}
-            />
-
-            {/* Requieren sesión (RLS): publicar y crear eventos */}
-            <Stack.Protected guard={!!session}>
-              <Stack.Screen name="artist/[id]/new-post" options={{ title: 'Nueva publicación', presentation: 'modal' }} />
-              <Stack.Screen name="events/new" options={{ title: 'Nuevo evento', presentation: 'modal' }} />
+          <Stack screenOptions={{ headerShown: false }}>
+            {/* Toda la app requiere sesión. Sin ella, el router lleva a «Inicia sesión»; al iniciar
+                sesión (o cerrarla) los guards cambian y el router redirige solo. */}
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="artists/[id]" />
+              <Stack.Screen name="events/[id]" />
+              <Stack.Screen
+                name="users/[id]"
+                options={{
+                  headerShown: true,
+                  title: 'Perfil de usuario',
+                  headerBackButtonDisplayMode: 'minimal',
+                }}
+              />
+              <Stack.Screen name="artist/[id]/new-post" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Nuevo evento', presentation: 'modal' }} />
+              <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
             </Stack.Protected>
 
-            {/* Login como modal. No va en un Stack.Protected: al iniciar sesión, la propia pantalla
-                decide adónde volver (Cerca de mí, o el perfil si se abrió desde "Seguir") */}
-            <Stack.Screen name="login" options={{ title: 'Iniciar sesión', presentation: 'modal' }} />
-            <Stack.Screen name="register" options={{ title: 'Crear cuenta', presentation: 'modal' }} />
-            <Stack.Screen name="verify-email" options={{ title: 'Verificar correo', presentation: 'modal' }} />
+            {/* Acceso: pantallas normales (no modales), solo sin sesión. La primera es la de entrada. */}
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="login" />
+              <Stack.Screen name="register" />
+              <Stack.Screen name="verify-email" />
+            </Stack.Protected>
           </Stack>
         </ToastProvider>
       </FollowsProvider>

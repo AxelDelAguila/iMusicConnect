@@ -1,67 +1,94 @@
-import { Link, type Href } from 'expo-router';
-import { ActivityIndicator, Button, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTabBarSpace } from '@/components/navigation/FloatingTabBar';
+import { ScreenBackground } from '@/components/ScreenBackground';
+import { CtaButton } from '@/components/ui/CtaButton';
+import { ArtistProfileContent } from '@/features/artists/components/ArtistProfileContent';
+import { useArtistPage } from '@/features/artists/hooks/useArtistPage';
 import { signOut } from '@/features/auth/api/sign-in';
 import { useSession } from '@/features/auth/api/use-session';
-import { useMyArtists } from '@/features/artists/api/get-my-artists';
+import { useUserRole } from '@/features/auth/hooks/use-user-role';
+import { useMyProfile } from '@/features/profile/api/use-my-profile';
+import { ListenerProfile } from '@/features/profile/components/ListenerProfile';
+import { ProfileField } from '@/features/profile/components/ProfileField';
 import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
 
-// Provisional: gestión de los artistas del usuario (publicar, crear evento) y cierre de sesión.
+// Perfil propio (diseño final):
+// - ARTISTA: su perfil de artista («PERFIL USUARIO ARTISTA») sin editar, «⋮» ni «+» flotante
+//   (crear contenido ya está en la barra). Si tiene varios artistas, el primero.
+// - USUARIO y SALA: «PERFIL USUARIO OYENTE».
+// Al final, «Cerrar sesión» (en el diseño, «Cerrar cuenta»).
 export default function ProfileScreen() {
   const { session } = useSession();
-  const artists = useMyArtists(session?.user.id);
+  const access = useUserRole();
+  const tabBarSpace = useTabBarSpace();
+
+  // Toda la app requiere sesión (app/_layout.tsx): sin ella no se llega aquí
+  if (!session || access.isLoading) {
+    return (
+      <ScreenBackground style={styles.center}>
+        <ActivityIndicator size="large" color={colors.ink} />
+      </ScreenBackground>
+    );
+  }
+
+  const email = session.user.email;
+  const ownArtist = access.role === 'ARTISTA' ? access.artists[0] : undefined;
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <Text style={styles.title}>Perfil</Text>
-
-      {!session ? (
-        <View style={styles.guest}>
-          <Text style={styles.muted}>Inicia sesión para publicar y crear eventos con tus artistas o salas.</Text>
-          <Link href="/login" asChild>
-            <Button title="Iniciar sesión" color={colors.accent} />
-          </Link>
-        </View>
+    <ScreenBackground>
+      {ownArtist ? (
+        <ScrollView contentContainerStyle={[styles.artistContent, { paddingBottom: tabBarSpace }]}>
+          <OwnArtistProfile artistId={ownArtist.id} />
+          <View style={styles.padded}>
+            {email ? <ProfileField label="Correo" value={email} muted /> : null}
+            <SignOutButton />
+          </View>
+        </ScrollView>
       ) : (
-        <>
-          <Text style={styles.subtitle}>Mis artistas</Text>
-
-          {artists.isLoading ? (
-            <ActivityIndicator style={{ marginTop: 16 }} />
-          ) : (
-            <FlatList
-              data={artists.data}
-              keyExtractor={(a) => a.id}
-              ListEmptyComponent={<Text style={styles.muted}>No eres miembro de ningún artista.</Text>}
-              renderItem={({ item }) => (
-                <View style={styles.row}>
-                  <Text style={styles.name}>{item.name} ({item.role})</Text>
-                  <Link href={`/artist/${item.id}/new-post` as Href}>
-                    <Text style={styles.link}>Nueva publicación</Text>
-                  </Link>
-                </View>
-              )}
-            />
-          )}
-
-          <Link href="/events/new" asChild>
-            <Button title="Crear evento" color={colors.accent} />
-          </Link>
-          <Button title="Cerrar sesión" onPress={signOut} color={colors.textMuted} />
-        </>
+        <SafeAreaView style={styles.flex} edges={['top']}>
+          <ScrollView contentContainerStyle={[styles.padded, styles.listenerContent, { paddingBottom: tabBarSpace }]}>
+            <ListenerWithData userId={session.user.id} email={email} />
+            <SignOutButton />
+          </ScrollView>
+        </SafeAreaView>
       )}
-    </SafeAreaView>
+    </ScreenBackground>
   );
 }
 
+function ListenerWithData({ userId, email }: { userId: string; email: string | undefined }) {
+  const profile = useMyProfile(userId);
+  return <ListenerProfile profile={profile.data} email={email} />;
+}
+
+function OwnArtistProfile({ artistId }: { artistId: string }) {
+  const { detail, status, retry } = useArtistPage(artistId);
+
+  if (status === 'loading') return <ActivityIndicator style={styles.loader} color={colors.ink} />;
+  if (!detail) {
+    return (
+      <SafeAreaView edges={['top']} style={styles.padded}>
+        <Pressable onPress={retry} accessibilityRole="button">
+          <Text style={typography.bodyLarge}>No se ha podido cargar tu perfil de artista. Toca para reintentar.</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+  return <ArtistProfileContent artistId={artistId} detail={detail} />;
+}
+
+function SignOutButton() {
+  return <CtaButton label="Cerrar sesión" variant="danger" onPress={() => void signOut()} />;
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, gap: 12, backgroundColor: colors.background },
-  title: { fontSize: 24, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 16, fontWeight: '600', color: colors.text },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border },
-  name: { fontWeight: '600', color: colors.text },
-  link: { color: colors.accent },
-  muted: { color: colors.textMuted },
-  guest: { gap: 12, marginTop: 8 },
+  flex: { flex: 1 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  padded: { paddingHorizontal: 16 },
+  artistContent: { gap: 32 },
+  listenerContent: { paddingTop: 64, gap: 40 },
+  loader: { marginTop: 120 },
 });

@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import type { ArtistType, ArtistTypeFilter, Coordinates, MapPoint } from './types';
+import type { ArtistType, Coordinates, MapPoint } from './types';
 
 // Fila que devuelve la función SQL public.nearby_map_points
 // (ver supabase/migrations/20261022181000_nearby_map_points_artist_filter.sql).
@@ -46,16 +46,11 @@ function toMapPoint(row: NearbyRow): MapPoint {
 }
 
 /** Artistas y eventos próximos dentro de `radiusKm` del centro, filtrados en la base de datos. */
-export async function fetchNearbyMapPoints(
-  center: Coordinates,
-  radiusKm: number,
-  artistType: ArtistTypeFilter = 'all',
-): Promise<MapPoint[]> {
+export async function fetchNearbyMapPoints(center: Coordinates, radiusKm: number): Promise<MapPoint[]> {
   const { data, error } = await supabase.rpc('nearby_map_points', {
     p_lat: center.latitude,
     p_lng: center.longitude,
     p_radius_km: radiusKm,
-    p_artist_type: artistType === 'all' ? null : artistType,
   });
   if (error) throw error;
   return ((data ?? []) as NearbyRow[]).map(toMapPoint);

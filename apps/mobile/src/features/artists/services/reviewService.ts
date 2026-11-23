@@ -1,9 +1,11 @@
 import { supabase } from '@/lib/supabase';
 
+// artistId: el artista del cartel que el usuario vio. Sin él, el organizador del evento.
 export async function createEventReview(
   eventId: string,
   rating: number,
-  comment: string
+  comment: string,
+  artistId?: string
 ) {
 
   const { data: event, error: eventError } = await supabase
@@ -14,7 +16,7 @@ export async function createEventReview(
 
   if (eventError) throw eventError;
 
-  if (!event?.artist_profile_id) {
+  if (!artistId && !event?.artist_profile_id) {
     throw new Error('No se ha encontrado el artista del evento');
   }
 
@@ -45,7 +47,7 @@ if (existingReview) {
     .from('reviews')
     .insert({
       user_id: user.id,
-      artist_profile_id: event.artist_profile_id,
+      artist_profile_id: artistId ?? event.artist_profile_id,
       event_id: eventId,
       rating,
       comment: comment.trim(),

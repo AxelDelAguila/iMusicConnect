@@ -1,3 +1,4 @@
+import { DAY_PRESETS } from './constants';
 import type { MapFilters, MapPoint } from './types';
 
 /** Copia de la fecha a las 00:00 (hora local). */
@@ -35,4 +36,35 @@ export function matchesDateFilter(point: MapPoint, { dateFrom, dateTo }: MapFilt
   const toExclusive = addDays(startOfDay(dateTo ?? dateFrom), 1).getTime();
   const startsAt = new Date(point.startsAt).getTime();
   return startsAt >= from && startsAt < toExclusive;
+}
+
+type DayPreset = (typeof DAY_PRESETS)[number];
+
+/** Rango de un atajo de «Días»: de hoy a hoy + N días (o meses). */
+export function presetRange(preset: DayPreset, today: Date = startOfToday()): { dateFrom: Date; dateTo: Date } {
+  const dateTo = new Date(today);
+  if ('days' in preset) dateTo.setDate(dateTo.getDate() + preset.days);
+  else dateTo.setMonth(dateTo.getMonth() + preset.months);
+  return { dateFrom: today, dateTo };
+}
+
+/** Atajo que coincide con las fechas elegidas (null si son a mano o no hay). */
+export function activePreset({ dateFrom, dateTo }: Pick<MapFilters, 'dateFrom' | 'dateTo'>): DayPreset | null {
+  if (!dateFrom || !dateTo) return null;
+  return (
+    DAY_PRESETS.find((preset) => {
+      const range = presetRange(preset);
+      return range.dateFrom.getTime() === dateFrom.getTime() && range.dateTo.getTime() === dateTo.getTime();
+    }) ?? null
+  );
+}
+
+/** Texto corto de las fechas para la cabecera: «2 meses», «mar, 4 nov – vie, 7 nov» o null. */
+export function dateFilterLabel(filters: Pick<MapFilters, 'dateFrom' | 'dateTo'>): string | null {
+  const { dateFrom, dateTo } = filters;
+  if (!dateFrom) return null;
+  const preset = activePreset(filters);
+  if (preset) return preset.label;
+  if (!dateTo || dateTo.getTime() === dateFrom.getTime()) return formatDay(dateFrom);
+  return `${formatDay(dateFrom)} – ${formatDay(dateTo)}`;
 }

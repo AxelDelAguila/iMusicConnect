@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import ReviewSummaryCard from '@/features/ai-summary/components/ReviewSummaryCard';
-import CreateReviewForm from '@/features/artists/components/CreateReviewForm';
+import { CtaButton } from '@/components/ui/CtaButton';
 import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
 import { type EventReview, useEventReviews } from '../api/event-reviews';
 
 interface Props {
@@ -14,7 +14,10 @@ interface Props {
 // Sección "Reseñas" de un evento: resumen de IA arriba, las reseñas debajo y el botón para dejar una.
 export function EventReviews({ eventId }: Props) {
   const { data: reviews, isLoading, isError, refetch } = useEventReviews(eventId);
-  const [showForm, setShowForm] = useState(false);
+  // «Poner reseña» abre la pantalla «Nueva reseña»
+  function openReviewForm() {
+    router.push({ pathname: '/events/[id]/review', params: { id: eventId } });
+  }
 
   const count = reviews?.length ?? 0;
   const average = count > 0 ? reviews!.reduce((sum, r) => sum + r.rating, 0) / count : null;
@@ -44,17 +47,7 @@ export function EventReviews({ eventId }: Props) {
       ) : null}
       {reviews?.map((review) => <ReviewItem key={review.id} review={review} />)}
 
-      {showForm ? (
-        <CreateReviewForm
-          eventId={eventId}
-          onCancel={() => setShowForm(false)}
-          onSuccess={() => setShowForm(false)}
-        />
-      ) : (
-        <Pressable style={styles.button} onPress={() => setShowForm(true)} accessibilityRole="button">
-          <Text style={styles.buttonText}>Dejar reseña</Text>
-        </Pressable>
-      )}
+      <CtaButton label="Poner reseña" variant="light" onPress={openReviewForm} />
     </View>
   );
 }
@@ -82,34 +75,24 @@ function ReviewItem({ review }: { review: EventReview }) {
   );
 }
 
+// Estilo del diseño final: textos Rethink Sans y tarjetas blancas como las de concierto
 const styles = StyleSheet.create({
-  container: { gap: 10, marginTop: 16 },
+  container: { gap: 16 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  average: { fontSize: 13, fontWeight: '600', color: colors.accent },
+  title: typography.sectionTitleLarge,
+  average: typography.bodyLarge,
   loading: { paddingVertical: 12 },
-  error: { fontSize: 13, color: colors.error, textAlign: 'center', paddingVertical: 8 },
-  muted: { fontSize: 13, color: colors.textMuted },
+  error: { ...typography.bodyLarge, textAlign: 'center', paddingVertical: 8 },
+  muted: typography.bodyLarge,
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 12,
-    gap: 4,
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    padding: 16,
+    gap: 8,
   },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  author: { fontSize: 14, fontWeight: '700', color: colors.accent },
-  date: { fontSize: 12, color: colors.textMuted },
-  stars: { fontSize: 15, color: colors.star },
-  comment: { fontSize: 14, color: colors.text, lineHeight: 20 },
-  button: {
-    marginTop: 6,
-    borderWidth: 1.5,
-    borderColor: colors.accent,
-    borderRadius: 24,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  author: { ...typography.bodyMedium, textDecorationLine: 'underline' },
+  date: typography.body,
+  stars: { fontSize: 15, color: colors.brand02 },
+  comment: typography.bodyLarge,
 });

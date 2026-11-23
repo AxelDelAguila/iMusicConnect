@@ -7,14 +7,35 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// p. ej. "Sábado, 22 de noviembre · 21:00 - 23:30"
-export function formatWhen(startsAt: string, endsAt: string | null): string {
-  const start = new Date(startsAt);
-  const date = capitalize(
-    start.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }),
-  );
-  const time = (d: Date) => d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return endsAt ? `${date} · ${time(start)} - ${time(new Date(endsAt))}` : `${date} · ${time(start)}`;
+// p. ej. "Lun, 1 noviembre" (nueva reseña)
+export function formatEventDay(startsAt: string): string {
+  const date = new Date(startsAt);
+  const weekday = capitalize(date.toLocaleDateString('es-ES', { weekday: 'short' }));
+  const month = date.toLocaleDateString('es-ES', { month: 'long' });
+  return `${weekday}, ${date.getDate()} ${month}`;
+}
+
+// p. ej. "Lun, 1 noviembre - 21:00" (página del evento)
+export function formatEventWhen(startsAt: string): string {
+  return `${formatEventDay(startsAt)} - ${formatTime(startsAt)}`;
+}
+
+// p. ej. "lun, 1 nov - 21:00" (ficha de concierto del mapa)
+export function formatShortWhen(startsAt: string): string {
+  const date = new Date(startsAt);
+  const day = date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${day} - ${formatTime(startsAt)}`;
+}
+
+// p. ej. "1 Noviembre" (tarjetas de concierto)
+export function formatDayMonth(startsAt: string): string {
+  const date = new Date(startsAt);
+  return `${date.getDate()} ${capitalize(date.toLocaleDateString('es-ES', { month: 'long' }))}`;
+}
+
+// p. ej. "21:30"
+export function formatTime(startsAt: string): string {
+  return new Date(startsAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
 
 // "Gratis", "12 €" o "12,50 €". null si el evento no tiene precio (eventos antiguos).

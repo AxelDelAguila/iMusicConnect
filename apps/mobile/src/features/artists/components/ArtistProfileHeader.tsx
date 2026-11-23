@@ -1,16 +1,18 @@
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../../theme/colors';
-import { RatingStars } from './RatingStars';
-import { FollowButton } from '../../follows/components/FollowButton';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BackIcon, StarSmallIcon } from '@/components/icons/UiIcons';
+import { GlassIconButton } from '@/components/ui/GlassIconButton';
+import { PillButton } from '@/components/ui/PillButton';
+import { colors } from '@/theme/colors';
+import { fonts, typography } from '@/theme/typography';
 
 export interface ArtistProfileHeaderProps {
   name: string;
   avatarUrl: string | null;
-  genres: string[];
-  locationLabel: string; // Ciudad o zona aproximada, nunca la dirección exacta (PA Privacidad)
+  bio: string | null;
   averageRating: number | null; // null = aún sin valoraciones
-  totalReviews: number;
-  followersCount?: number; // Solo el número, nunca quién sigue (PA Privacidad de los seguidores)
+  // Sin estas props (perfil propio) no se pintan «Seguir» ni «Volver»
   isFollowing?: boolean;
   onToggleFollow?: () => void;
   onBack?: () => void;
@@ -25,163 +27,97 @@ export function getInitials(name: string): string {
     .join('');
 }
 
+// «header artista» del diseño: foto a todo el ancho con el botón de volver, nombre centrado,
+// nota media y biografía. El botón Seguir no está en el diseño (se mantiene a petición).
 export function ArtistProfileHeader({
   name,
   avatarUrl,
-  genres,
-  locationLabel,
+  bio,
   averageRating,
-  totalReviews,
-  followersCount,
   isFollowing = false,
   onToggleFollow,
   onBack,
 }: ArtistProfileHeaderProps) {
+  const insets = useSafeAreaInsets();
+
   return (
     <View style={styles.container}>
-      <View style={styles.cover}>
-        <Pressable style={styles.roundButton} onPress={onBack} accessibilityLabel="Volver">
-          <Text style={styles.roundButtonText}>‹</Text>
-        </Pressable>
+      <View style={[styles.cover, { paddingTop: insets.top + 8 }]}>
+        {avatarUrl ? (
+          <Image source={{ uri: avatarUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, styles.coverPlaceholder]}>
+            <Text style={styles.coverInitials}>{getInitials(name)}</Text>
+          </View>
+        )}
+        {onBack ? <GlassIconButton icon={<BackIcon />} onPress={onBack} accessibilityLabel="Volver" /> : null}
       </View>
 
-      {avatarUrl ? (
-        <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-      ) : (
-        <View style={styles.avatar}>
-          <Text style={styles.avatarInitials}>{getInitials(name)}</Text>
-        </View>
-      )}
-
-      <View style={styles.info}>
-        <View style={styles.nameRow}>
+      <View style={styles.body}>
+        <View style={styles.titleBlock}>
           <Text style={styles.name}>{name}</Text>
-          {onToggleFollow ? <FollowButton isFollowing={isFollowing} onPress={onToggleFollow} /> : null}
-        </View>
-
-        <View style={styles.genres}>
-          {genres.map((genre) => (
-            <View key={genre} style={styles.chip}>
-              <Text style={styles.chipText}>{genre}</Text>
-            </View>
-          ))}
-        </View>
-
-        <Text style={styles.location}>⌖ {locationLabel}</Text>
-
-        <View style={styles.rating}>
-          {/* Sin valoraciones no se muestran 0 estrellas (PA Artista sin valoraciones) */}
-          {averageRating === null ? (
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>Aún sin valoraciones</Text>
-            </View>
-          ) : (
-            <>
-              <RatingStars rating={averageRating} />
-              <Text style={styles.ratingCount}>({totalReviews} valoraciones)</Text>
-            </>
-          )}
-          {followersCount !== undefined ? (
-            <Text style={styles.ratingCount}>
-              · {followersCount} {followersCount === 1 ? 'seguidor' : 'seguidores'}
-            </Text>
+          <View style={styles.data}>
+            {/* Sin valoraciones no se muestran 0 estrellas (PA Artista sin valoraciones) */}
+            {averageRating === null ? (
+              <Text style={typography.bodyLarge}>Aún sin valoraciones</Text>
+            ) : (
+              <View style={styles.rating} accessibilityLabel={`Valoración media ${averageRating.toFixed(1)} de 5`}>
+                <Text style={styles.ratingValue}>{averageRating.toFixed(1)}</Text>
+                <StarSmallIcon />
+              </View>
+            )}
+          </View>
+          {onToggleFollow ? (
+            <PillButton
+              label={isFollowing ? 'Siguiendo' : 'Seguir'}
+              selected={!isFollowing}
+              onPress={onToggleFollow}
+              style={styles.follow}
+            />
           ) : null}
         </View>
+        {bio ? <Text style={typography.body}>{bio}</Text> : null}
       </View>
     </View>
   );
 }
 
-const AVATAR_SIZE = 72;
-
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: colors.background,
-  },
+  container: { gap: 16 },
   cover: {
-    height: 140,
-    backgroundColor: colors.cover,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    height: 216,
     paddingHorizontal: 16,
-    paddingTop: 48,
+    overflow: 'hidden',
   },
-  roundButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.white,
+  coverPlaceholder: {
+    backgroundColor: colors.brand02,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roundButtonText: {
-    fontSize: 18,
-    color: colors.text,
-  },
-  avatar: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: 14,
-    marginTop: -AVATAR_SIZE / 2,
-    marginLeft: 20,
-    backgroundColor: colors.accent,
-    borderWidth: 3,
-    borderColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarInitials: {
+  coverInitials: {
+    fontFamily: fonts.semiBold,
+    fontSize: 64,
     color: colors.white,
-    fontSize: 24,
-    fontWeight: '700',
-    fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),
   },
-  info: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    gap: 8,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
+  body: { paddingHorizontal: 16, gap: 16 },
+  titleBlock: { gap: 8, alignItems: 'center' },
+  // 36 Medium, tracking −5 %
   name: {
-    flexShrink: 1,
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.text,
-    fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),
+    fontFamily: fonts.medium,
+    fontSize: 36,
+    lineHeight: 38,
+    letterSpacing: -1.8,
+    color: colors.ink,
+    textAlign: 'center',
   },
-  genres: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+  data: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  ratingValue: {
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    lineHeight: 17,
+    letterSpacing: -0.8,
+    color: colors.ink,
   },
-  chip: {
-    backgroundColor: colors.chip,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  chipText: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  
-  location: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  rating: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
-  },
-  ratingCount: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
+  follow: { marginTop: 4 },
 });

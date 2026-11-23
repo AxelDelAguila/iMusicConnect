@@ -4,18 +4,17 @@ import { colors } from '../../../theme/colors';
 interface FollowButtonProps {
   isFollowing: boolean;
   onPress: () => void;
-  size?: 'normal' | 'small';
 }
 
-// Botón "+ Seguir" / "✓ Siguiendo", igual en el perfil y en las tarjetas de artista
-export function FollowButton({ isFollowing, onPress, size = 'normal' }: FollowButtonProps) {
+// Botón "+ Seguir" / "✓ Siguiendo" de los perfiles
+export function FollowButton({ isFollowing, onPress }: FollowButtonProps) {
   return (
     <Pressable
-      style={[styles.button, size === 'small' && styles.buttonSmall, isFollowing && styles.buttonActive]}
+      style={[styles.button, isFollowing && styles.buttonActive]}
       onPress={onPress}
       accessibilityRole="button"
     >
-      <Text style={[styles.text, size === 'small' && styles.textSmall, isFollowing && styles.textActive]}>
+      <Text style={[styles.text, isFollowing && styles.textActive]}>
         {isFollowing ? '✓ Siguiendo' : '+ Seguir'}
       </Text>
     </Pressable>
@@ -29,10 +28,6 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     backgroundColor: colors.accent,
   },
-  buttonSmall: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
   buttonActive: {
     backgroundColor: colors.successBackground,
   },
@@ -40,9 +35,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.white,
-  },
-  textSmall: {
-    fontSize: 12,
   },
   textActive: {
     color: colors.success,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { PlusIcon } from '@/components/icons/NavIcons';
 import type { UserAccess } from '@/features/auth/hooks/use-user-role';
 import { colors } from '@/theme/colors';
 
@@ -22,7 +23,7 @@ export function CreateContentButton({ access }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Crear publicación o evento"
       >
-        <Text style={styles.plus}>+</Text>
+        <PlusIcon color={colors.white} />
       </Pressable>
       <CreateContentSheet visible={open} access={access} onClose={() => setOpen(false)} />
     </View>
@@ -41,18 +42,12 @@ const styles = StyleSheet.create({
   button: {
     width: SIZE,
     height: SIZE,
-    borderRadius: 10,
-    backgroundColor: colors.accent,
+    borderRadius: 12,
+    backgroundColor: colors.brand02,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: {
     opacity: 0.8,
-  },
-  plus: {
-    color: colors.white,
-    fontSize: 26,
-    lineHeight: 28,
-    fontWeight: '600',
   },
 });

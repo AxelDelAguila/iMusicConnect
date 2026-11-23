@@ -1,5 +1,14 @@
-// Colores del mockup, compartidos por todos los componentes.
+// Colores compartidos por todos los componentes.
 export const colors = {
+  // Diseño final (Figma «Wireframes finales»)
+  brand01: '#F2BD5A', // naranjas2/naranja 01: color base del fondo degradado
+  brand02: '#E18F42', // naranjas2/naranja 02: acento (botón «+», elementos activos)
+  ink: '#0C0C0D', // Texto
+  danger: '#780116', // naranjas/naranja5: acciones de cuenta («Cerrar sesión»)
+  card: '#FFFFFF', // Fondo de tarjetas
+  navGlass: 'rgba(255, 255, 255, 0.6)', // Barra de navegación translúcida
+
+  // Mockup anterior: se irán sustituyendo al pasar cada pantalla al diseño final
   cover: '#DDA86E',
   background: '#FAF1E4',
   surface: '#FFFFFF',
