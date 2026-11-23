@@ -6,7 +6,7 @@ export const DEFAULT_CITY = 'Valencia';
 export const DEFAULT_RADIUS_KM = 25;
 export const RADIUS_OPTIONS_KM = [5, 10, 25, 50, 100];
 
-export const DEFAULT_FILTERS: MapFilters = { artistType: 'all', radiusKm: DEFAULT_RADIUS_KM };
+export const DEFAULT_FILTERS: MapFilters = { artistType: 'all', radiusKm: DEFAULT_RADIUS_KM, genres: [] };
 
 export const ARTIST_TYPE_OPTIONS = [
   { value: 'all', label: 'Todos' },

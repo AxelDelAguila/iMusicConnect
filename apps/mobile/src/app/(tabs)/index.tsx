@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { Toast, type ToastMessage } from '@/components/Toast';
+import { genreLabels } from '@/constants/music-genres';
 import { FiltersModal } from '@/features/discovery/components/FiltersModal';
 import { PlaceSearchModal } from '@/features/discovery/components/PlaceSearchModal';
 import { ARTIST_TYPE_OPTIONS, DEFAULT_FILTERS } from '@/features/discovery/constants';
@@ -25,7 +26,11 @@ function formatDistance(km: number): string {
 // Subtítulo compartido por todos los estados: tipo elegido (salvo "Todos") y radio actual.
 function filtersSubtitle(filters: MapFilters): string {
   const typeLabel = ARTIST_TYPE_OPTIONS.find((option) => option.value === filters.artistType)?.label;
-  return `${typeLabel !== 'Todos' ? `${typeLabel} · ` : ''}Radio ${filters.radiusKm} km`;
+  const labels = genreLabels(filters.genres);
+  const genreText = labels.length
+    ? `${labels.slice(0, 2).join(', ')}${labels.length > 2 ? ` +${labels.length - 2}` : ''} · `
+    : '';
+  return `${genreText}${typeLabel !== 'Todos' ? `${typeLabel} · ` : ''}Radio ${filters.radiusKm} km`;
 }
 
 // "Cerca de mí": artistas de Supabase dentro del radio, de la más cercana a la más lejana.
@@ -133,7 +138,13 @@ function NearbyArtists({
   // El texto se debouncea para no lanzar una RPC por tecla; el hook filtra en la BD.
   const [searchText, setSearchText] = useState('');
   const query = useDebounce(searchText, 300);
-  const { points, status, refetch } = useMapPoints(center, filters.radiusKm, filters.artistType, query);
+  const { points, status, refetch } = useMapPoints(
+    center,
+    filters.radiusKm,
+    filters.artistType,
+    query,
+    filters.genres,
+  );
   const { isFollowing, follow, unfollow } = useFollows();
   // Artista que se va a dejar de seguir (null = panel cerrado)
   const [artistToUnfollow, setArtistToUnfollow] = useState<MapPoint | null>(null);
@@ -145,7 +156,9 @@ function NearbyArtists({
 
   // Pastilla marcada cuando hay algo distinto de los valores por defecto
   const filtersActive =
-    filters.artistType !== DEFAULT_FILTERS.artistType || filters.radiusKm !== DEFAULT_FILTERS.radiusKm;
+    filters.artistType !== DEFAULT_FILTERS.artistType ||
+    filters.radiusKm !== DEFAULT_FILTERS.radiusKm ||
+    filters.genres.length > 0;
 
   // La tarjeta pasa a "Siguiendo" al instante (PA Seguir desde resultados o un evento)
   async function handleFollow(artist: MapPoint) {
@@ -295,7 +308,9 @@ function NearbyArtists({
         renderItem={({ item }) => (
           <ArtistFollowCard
             name={item.name}
-            info={[item.subtitle, formatDistance(item.distanceKm)].filter(Boolean).join(' · ')}
+            info={[item.subtitle, genreLabels(item.genres).join(', '), formatDistance(item.distanceKm)]
+              .filter(Boolean)
+              .join(' · ')}
             isFollowing={isFollowing(item.entityId)}
             onToggleFollow={() => handleToggleFollow(item)}
             onPress={() => router.push({ pathname: '/artists/[id]', params: { id: item.entityId } })}

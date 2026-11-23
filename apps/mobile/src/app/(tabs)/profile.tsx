@@ -37,9 +37,16 @@ export default function ProfileScreen() {
               renderItem={({ item }) => (
                 <View style={styles.row}>
                   <Text style={styles.name}>{item.name} ({item.role})</Text>
-                  <Link href={`/artist/${item.id}/new-post` as Href}>
-                    <Text style={styles.link}>Nueva publicación</Text>
-                  </Link>
+                  <View style={styles.actions}>
+                    <Link href={`/artist/${item.id}/new-post` as Href}>
+                      <Text style={styles.link}>Nueva publicación</Text>
+                    </Link>
+                    {(item.role === 'owner' || item.role === 'admin') && (
+                      <Link href={`/artist/${item.id}/edit` as Href}>
+                        <Text style={styles.link}>Editar géneros</Text>
+                      </Link>
+                    )}
+                  </View>
                 </View>
               )}
             />
@@ -60,6 +67,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border },
+  actions: { flexDirection: 'row', gap: 12 },
   name: { fontWeight: '600', color: colors.text },
   link: { color: colors.accent },
   muted: { color: colors.textMuted },

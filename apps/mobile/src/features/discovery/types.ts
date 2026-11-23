@@ -15,6 +15,8 @@ export interface MapPoint {
   longitude: number;
   /** Distancia en km desde el centro de la búsqueda. */
   distanceKm: number;
+  /** Etiquetas de género musical de la artista o del evento. */
+  genres: string[];
 }
 
 export interface Coordinates {
@@ -25,4 +27,6 @@ export interface Coordinates {
 export interface MapFilters {
   artistType: ArtistTypeFilter;
   radiusKm: number;
+  /** Varios géneros = OR (basta con que uno coincida). */
+  genres: string[];
 }

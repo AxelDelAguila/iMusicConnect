@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { GENRE_VALUES, MAX_GENRES } from '@/constants/music-genres';
+
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
 export const MAX_EXTRA_ARTISTS = 20;
@@ -18,6 +20,7 @@ export const createEventSchema = z
 
     title: z.string().trim().min(1, 'El título es obligatorio').max(TITLE_MAX, `Máximo ${TITLE_MAX} caracteres`),
     description: optionalText(DESCRIPTION_MAX),
+    genres: z.array(z.enum(GENRE_VALUES)).max(MAX_GENRES, `Máximo ${MAX_GENRES} géneros`),
 
     startsAt: z.date({ required_error: 'Indica la fecha de inicio' }),
     endsAt: z.date().nullable(),
@@ -60,6 +63,11 @@ export const createEventSchema = z
     }
     if (d.endsAt && d.endsAt.getTime() <= d.startsAt.getTime()) {
       issue('endsAt', 'El fin debe ser posterior al inicio');
+    }
+
+    // Géneros: sin duplicados (el picker ya lo evita, pero el schema lo garantiza)
+    if (new Set(d.genres).size !== d.genres.length) {
+      issue('genres', 'Hay géneros repetidos');
     }
 
     // Artistas adicionales: sin duplicados ni repetir el principal

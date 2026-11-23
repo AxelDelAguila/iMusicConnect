@@ -2,7 +2,7 @@ import { supabase } from '../../lib/supabase';
 import type { ArtistType, ArtistTypeFilter, Coordinates, MapPoint } from './types';
 
 // Fila que devuelve la función SQL public.nearby_map_points
-// (ver supabase/migrations/20261118120000_nearby_map_points_text_filter.sql).
+// (ver supabase/migrations/20261122120000_music_genres.sql).
 interface NearbyRow {
   id: string;
   kind: 'artist' | 'event';
@@ -14,6 +14,7 @@ interface NearbyRow {
   latitude: number;
   longitude: number;
   distance_km: number;
+  genres: string[] | null;
 }
 
 const ARTIST_TYPE_LABEL = { solo: 'Solista', band: 'Banda' } as const;
@@ -41,6 +42,7 @@ function toMapPoint(row: NearbyRow): MapPoint {
     latitude: row.latitude,
     longitude: row.longitude,
     distanceKm: row.distance_km,
+    genres: row.genres ?? [],
   };
 }
 
@@ -50,6 +52,7 @@ export async function fetchNearbyMapPoints(
   radiusKm: number,
   artistType: ArtistTypeFilter = 'all',
   query = '',
+  genres: string[] = [],
 ): Promise<MapPoint[]> {
   const { data, error } = await supabase.rpc('nearby_map_points', {
     p_lat: center.latitude,
@@ -58,6 +61,7 @@ export async function fetchNearbyMapPoints(
     p_artist_type: artistType === 'all' ? null : artistType,
     // La RPC escapa los comodines ella misma; aquí solo se normaliza el texto vacío.
     p_query: query.trim() || null,
+    p_genres: genres.length ? genres : null,
   });
   if (error) throw error;
   return ((data ?? []) as NearbyRow[]).map(toMapPoint);

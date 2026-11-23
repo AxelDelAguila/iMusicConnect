@@ -1,3 +1,5 @@
+import type { EventStatus } from '@/features/events/types/event';
+
 import { supabase } from '../../lib/supabase';
 import type { ArtistType } from './types';
 
@@ -13,6 +15,8 @@ export interface EventInfo {
   ticket_url: string | null;
   artist_profile_id: string | null;
   venue_id: string | null;
+  status: EventStatus;
+  genres: string[];
 }
 
 export interface EventArtist {
@@ -36,7 +40,7 @@ export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
     supabase
       .from('events')
       .select(
-        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id',
+        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id,status,genres',
       )
       .eq('id', eventId)
       .single(),

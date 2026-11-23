@@ -12,6 +12,7 @@ export interface ArtistProfile {
   formed_year: number | null;
   is_verified: boolean;
   is_available_for_booking: boolean;
+  genres: string[];
 }
 
 export interface ArtistEvent {
@@ -64,7 +65,7 @@ export async function fetchArtistDetail(artistId: string): Promise<ArtistDetail>
   const [profile, reviews, albums, events] = await Promise.all([
     supabase
       .from('artist_profiles')
-      .select('id,name,type,bio,avatar_url,city,country,formed_year,is_verified,is_available_for_booking')
+      .select('id,name,type,bio,avatar_url,city,country,formed_year,is_verified,is_available_for_booking,genres')
       .eq('id', artistId)
       .single(),
     supabase

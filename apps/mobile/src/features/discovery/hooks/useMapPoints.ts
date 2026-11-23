@@ -12,12 +12,15 @@ export function useMapPoints(
   radiusKm: number,
   artistType: ArtistTypeFilter,
   query = '',
+  genres: string[] = [],
 ) {
   const [points, setPoints] = useState<MapPoint[]>([]);
   const [status, setStatus] = useState<MapPointsStatus>('loading');
   const [attempt, setAttempt] = useState(0);
 
   const { latitude, longitude } = center;
+  // Un array nuevo en cada render provocaría refetchs infinitos: dependemos de su contenido.
+  const genreKey = genres.join('|');
 
   useEffect(() => {
     let cancelled = false;
@@ -25,7 +28,8 @@ export function useMapPoints(
 
     // Pequeña espera para no lanzar una consulta por cada cambio rápido (p. ej. al pulsar radios).
     const timer = setTimeout(() => {
-      fetchNearbyMapPoints({ latitude, longitude }, radiusKm, artistType, query)
+      const selectedGenres = genreKey ? genreKey.split('|') : [];
+      fetchNearbyMapPoints({ latitude, longitude }, radiusKm, artistType, query, selectedGenres)
         .then((result) => {
           if (cancelled) return;
           setPoints(result);
@@ -40,7 +44,7 @@ export function useMapPoints(
       cancelled = true; // descarta respuestas de consultas ya obsoletas
       clearTimeout(timer);
     };
-  }, [latitude, longitude, radiusKm, artistType, query, attempt]);
+  }, [latitude, longitude, radiusKm, artistType, query, genreKey, attempt]);
 
   const refetch = useCallback(() => setAttempt((n) => n + 1), []);
 

@@ -1,3 +1,4 @@
+import { genreLabels } from '@/constants/music-genres';
 import { supabase } from '@/lib/supabase';
 import { ArtistDetailDTO } from '@imusicconnect/shared';
 
@@ -27,7 +28,7 @@ export const artistsService = {
       stageName: data.name, // Columna 'name' en la BBDD
       bio: data.bio,
       city: data.city ?? 'Ubicación no especificada',
-      genres: [], // Se integrará con la tabla/relación de géneros
+      genres: genreLabels((data.genres as string[] | null) ?? []),
       avatarUrl: data.avatar_url,
       //coverUrl: null,
       isVerified: data.is_verified,

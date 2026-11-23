@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { MUSIC_GENRES, normalizeGenres } from '@/constants/music-genres';
 
 import { ARTIST_TYPE_OPTIONS, DEFAULT_FILTERS, RADIUS_OPTIONS_KM } from '../constants';
 import type { MapFilters } from '../types';
@@ -32,10 +34,21 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
     if (visible) setDraft(filters);
   }, [visible, filters]);
 
+  // Varios géneros seleccionados: basta con que coincida uno (OR en la RPC).
+  function toggleGenre(value: string) {
+    setDraft((current) => ({
+      ...current,
+      genres: current.genres.includes(value)
+        ? current.genres.filter((genre) => genre !== value)
+        : [...current.genres, value],
+    }));
+  }
+
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar filtros" />
       <View style={styles.sheet}>
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>Filtros</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Cerrar">
@@ -67,11 +80,23 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
           ))}
         </View>
 
+        <Text style={styles.section}>Géneros musicales</Text>
+        <View style={styles.chips}>
+          {MUSIC_GENRES.map((genre) => (
+            <Chip
+              key={genre.value}
+              label={genre.label}
+              active={draft.genres.includes(genre.value)}
+              onPress={() => toggleGenre(genre.value)}
+            />
+          ))}
+        </View>
+
         <View style={styles.actions}>
           <Pressable
             style={styles.apply}
             onPress={() => {
-              onApply(draft);
+              onApply({ ...draft, genres: normalizeGenres(draft.genres) });
               onClose();
             }}
             accessibilityRole="button"
@@ -82,6 +107,7 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
             <Text style={styles.clear}>Limpiar</Text>
           </Pressable>
         </View>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -96,6 +122,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 36,
+    gap: 12,
+    maxHeight: '85%',
+  },
+  sheetScroll: {
+    width: '100%',
+  },
+  sheetContent: {
     gap: 12,
   },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

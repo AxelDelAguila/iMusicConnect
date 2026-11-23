@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { GenrePicker } from '@/components/GenrePicker';
 import { toUserMessage } from '@/lib/errors';
 
 import { useCreateEvent } from '../api/create-event';
@@ -49,6 +50,7 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       address: '',
       mainArtistId: null,
       extraArtistIds: [],
+      genres: [],
       ticketUrl: '',
       price: '',
     },
@@ -182,6 +184,19 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
         onChangeExtras={selectExtras}
         error={errors.extraArtistIds?.message ?? errors.mainArtistId?.message}
         disabled={busy}
+      />
+
+      <Controller
+        control={control}
+        name="genres"
+        render={({ field }) => (
+          <GenrePicker
+            value={field.value}
+            onChange={field.onChange}
+            disabled={busy}
+            error={errors.genres?.message}
+          />
+        )}
       />
 
       <Controller

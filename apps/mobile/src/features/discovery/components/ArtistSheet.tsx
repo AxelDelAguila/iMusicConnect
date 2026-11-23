@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { genreLabels } from '@/constants/music-genres';
+
 import type { ArtistAlbum, ArtistEvent, ArtistReview } from '../artist-api';
 import { useArtistDetail } from '../hooks/useArtistDetail';
 import { PIN_COLORS } from '../constants';
@@ -142,6 +144,9 @@ export function ArtistSheet({ point, height, closing, onRequestClose, onClosed }
       {detail && (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {profile?.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+          {profile && profile.genres.length > 0 && (
+            <Text style={styles.muted}>Géneros: {genreLabels(profile.genres).join(', ')}</Text>
+          )}
 
           <Text style={styles.section}>Próximos conciertos</Text>
           {detail.events.length > 0 ? (

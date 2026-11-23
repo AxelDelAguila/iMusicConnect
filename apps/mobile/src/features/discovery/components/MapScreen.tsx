@@ -37,9 +37,11 @@ export function MapScreen() {
   const { coords, city, status, retry } = useLocation();
 
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_FILTERS);
-  const { artistType, radiusKm } = filters;
+  const { artistType, radiusKm, genres } = filters;
   const filtersActive =
-    artistType !== DEFAULT_FILTERS.artistType || radiusKm !== DEFAULT_FILTERS.radiusKm;
+    artistType !== DEFAULT_FILTERS.artistType ||
+    radiusKm !== DEFAULT_FILTERS.radiusKm ||
+    genres.length > 0;
 
   // Lugar elegido en el buscador. Si es null, se usa el GPS.
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
@@ -52,7 +54,7 @@ export function MapScreen() {
   const center = selectedPlace?.coords ?? coords ?? DEFAULT_CENTER;
 
   // Artistas y eventos de la base de datos dentro del radio y con los filtros (lo hace Supabase).
-  const { points, status: pointsStatus, refetch } = useMapPoints(center, radiusKm, artistType);
+  const { points, status: pointsStatus, refetch } = useMapPoints(center, radiusKm, artistType, '', genres);
 
   // La primera vez que llega el GPS, la cámara vuela a tu posición.
   const hasCentered = useRef(false);
@@ -185,7 +187,14 @@ export function MapScreen() {
             {selectedPoint.kind === 'artist' ? (
               <ArtistSheet key={selectedPoint.id} {...sheetProps} />
             ) : (
-              <EventSheet key={selectedPoint.id} {...sheetProps} />
+              <EventSheet
+                key={selectedPoint.id}
+                {...sheetProps}
+                onCancelled={() => {
+                  refetch(); // el evento cancelado desaparece del mapa
+                  setSheetClosing(true);
+                }}
+              />
             )}
           </>
         ) : (
