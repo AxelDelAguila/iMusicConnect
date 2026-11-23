@@ -13,9 +13,7 @@ export interface ArtistProfileHeaderProps {
   followersCount?: number; // Solo el número, nunca quién sigue (PA Privacidad de los seguidores)
   isFollowing?: boolean;
   onToggleFollow?: () => void;
-  isFavorite?: boolean;
   onBack?: () => void;
-  onToggleFavorite?: () => void;
 }
 
 export function getInitials(name: string): string {
@@ -37,22 +35,13 @@ export function ArtistProfileHeader({
   followersCount,
   isFollowing = false,
   onToggleFollow,
-  isFavorite = false,
   onBack,
-  onToggleFavorite,
 }: ArtistProfileHeaderProps) {
   return (
     <View style={styles.container}>
       <View style={styles.cover}>
         <Pressable style={styles.roundButton} onPress={onBack} accessibilityLabel="Volver">
           <Text style={styles.roundButtonText}>‹</Text>
-        </Pressable>
-        <Pressable
-          style={styles.roundButton}
-          onPress={onToggleFavorite}
-          accessibilityLabel={isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-        >
-          <Text style={styles.roundButtonText}>{isFavorite ? '♥' : '♡'}</Text>
         </Pressable>
       </View>
 
@@ -113,7 +102,6 @@ const styles = StyleSheet.create({
     height: 140,
     backgroundColor: colors.cover,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
     paddingHorizontal: 16,
     paddingTop: 48,
