@@ -5,10 +5,29 @@ import { ActivityIndicator, View } from 'react-native';
 import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/features/auth/api/use-session';
 import { FollowsProvider } from '@/features/follows/FollowsContext';
+import { OnboardingProvider, useOnboarding } from '@/features/onboarding/OnboardingContext';
 import { AppProvider } from '@/providers/app-provider';
 
 export default function RootLayout() {
+  return (
+    <AppProvider>
+      {/* Seguimientos compartidos entre pantallas (guardados en la cuenta del usuario) */}
+      <FollowsProvider>
+        {/* Mensajes breves visibles en todas las pantallas */}
+        <ToastProvider>
+          <OnboardingProvider>
+            <StatusBar style="dark" />
+            <RootNavigator />
+          </OnboardingProvider>
+        </ToastProvider>
+      </FollowsProvider>
+    </AppProvider>
+  );
+}
+
+function RootNavigator() {
   const { session, isLoading } = useSession();
+  const { phase } = useOnboarding();
 
   if (isLoading) {
     return (
@@ -18,31 +37,41 @@ export default function RootLayout() {
     );
   }
 
+  // Sin sesión se ve la bienvenida (con Iniciar sesión / Crear cuenta). Mientras se crea la cuenta
+  // se mantiene aunque la sesión ya exista, y justo después se muestra el onboarding (solo al
+  // registrarse, nunca al iniciar sesión) y, si falta confirmar el correo, la pantalla del código.
+  // Con sesión y sin flujo en curso se ve la app.
+  const showAuth = phase === 'signingUp' || (phase === 'idle' && !session);
+  const showOnboarding = phase === 'onboarding';
+  const showVerify = phase === 'verifying';
+  const showApp = phase === 'idle' && !!session;
+
   return (
-    <AppProvider>
-      {/* Seguimientos compartidos entre pantallas (guardados en la cuenta del usuario) */}
-      <FollowsProvider>
-        {/* Mensajes breves visibles en todas las pantallas */}
-        <ToastProvider>
-          <StatusBar style="dark" />
-          <Stack>
-            {/* Públicas: la app abre directamente en las pestañas */}
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="artists/[id]" options={{ headerShown: false }} />
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* Al dejar de ser accesibles (sesión iniciada o cuenta creada) se va a donde toca; sin sesión, a la bienvenida */}
+      <Stack.Protected guard={showAuth} redirectTo={showOnboarding ? '/onboarding' : '/'}>
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="access" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+      </Stack.Protected>
 
-            {/* Requieren sesión (RLS): publicar y crear eventos */}
-            <Stack.Protected guard={!!session}>
-              <Stack.Screen name="artist/[id]/new-post" options={{ title: 'Nueva publicación', presentation: 'modal' }} />
-              <Stack.Screen name="events/new" options={{ title: 'Nuevo evento', presentation: 'modal' }} />
-            </Stack.Protected>
+      <Stack.Protected guard={showOnboarding} redirectTo={showVerify ? '/verify' : '/'}>
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
 
-            {/* Login como modal. No va en un Stack.Protected: al iniciar sesión, la propia pantalla
-                decide adónde volver (Cerca de mí, o el perfil si se abrió desde "Seguir") */}
-            <Stack.Screen name="login" options={{ title: 'Iniciar sesión', presentation: 'modal' }} />
-            <Stack.Screen name="register" options={{ title: 'Crear cuenta', presentation: 'modal' }} />
-          </Stack>
-        </ToastProvider>
-      </FollowsProvider>
-    </AppProvider>
+      {/* Tras el onboarding, si falta confirmar el correo: código de verificación */}
+      <Stack.Protected guard={showVerify} redirectTo="/">
+        <Stack.Screen name="verify" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={showApp} redirectTo="/welcome">
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="artists/[id]" />
+        {/* Requieren sesión (RLS): publicar y crear eventos */}
+        <Stack.Screen name="artist/[id]/new-post" options={{ headerShown: true, title: 'Nueva publicación', presentation: 'modal' }} />
+        <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Nuevo evento', presentation: 'modal' }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

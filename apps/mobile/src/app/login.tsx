@@ -1,16 +1,19 @@
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useToast } from '@/components/ToastProvider';
 import { signInWithPassword } from '@/features/auth/api/sign-in';
 import { getLoginError, type LoginError } from '@/features/auth/login-errors';
 import { isValidEmail } from '@/features/auth/validate-email';
+import { OnboardingScreen } from '@/features/onboarding/components/OnboardingScreen';
+import { PillButton } from '@/features/onboarding/components/PillButton';
+import { PillInput } from '@/features/onboarding/components/PillInput';
+import { onboardingColors, onboardingText } from '@/theme/onboarding';
 
-// Pantalla "Iniciar sesión" (UT login). Se abre como modal desde Perfil o al intentar
-// seguir a una artista sin sesión (UT 909): en ese caso llega con ?from=follow.
+// Pantalla "Iniciar sesión" (UT login). Se abre desde la bienvenida. Al iniciar sesión se entra
+// directamente a la app: el onboarding solo se muestra al crear una cuenta.
 export default function LoginScreen() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,43 +41,42 @@ export default function LoginScreen() {
       return;
     }
 
-    // PA Inicio de sesión correcto: aviso "Has iniciado sesión como (el correo)"
+    // PA Inicio de sesión correcto: aviso "Has iniciado sesión como (el correo)".
+    // No hace falta navegar: al haber sesión, el layout raíz pasa solo de las pantallas
+    // de entrada a la app.
     showToast(`Has iniciado sesión como ${email.trim()}`);
-    if (from === 'follow' && router.canGoBack()) {
-      // Desde "Seguir": se vuelve a la pantalla anterior con la artista ya seguida (UT 909)
-      router.back();
-    } else {
-      // Desde Perfil: se va a la pantalla de inicio ("Cerca de mí")
-      router.dismissTo('/');
-    }
   };
 
   return (
-    <View style={styles.container}>
-      <TextInput style={styles.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={styles.input} placeholder="Contraseña" secureTextEntry value={password} onChangeText={setPassword} />
-      {error && (
-        <Text style={styles.error}>
-          {error.message}
-          {/* PA No existe ninguna cuenta: enlace para registrarse */}
-          {error.showCreateAccount ? (
-            <>
-              {'. '}
-              <Link href="/register" replace style={styles.link}>
-                Crear cuenta
-              </Link>
-            </>
-          ) : null}
-        </Text>
-      )}
-      <Button title={loading ? 'Iniciando sesión…' : 'Iniciar sesión'} onPress={onSubmit} disabled={!canSubmit} />
-    </View>
+    <OnboardingScreen>
+      <Text style={onboardingText.title}>Inicia sesión</Text>
+
+      <View style={styles.form}>
+        <PillInput placeholder="Correo" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
+        <PillInput placeholder="Contraseña" secureTextEntry value={password} onChangeText={setPassword} />
+        {error && (
+          <Text style={styles.error}>
+            {error.message}
+            {/* PA No existe ninguna cuenta: enlace para registrarse */}
+            {error.showCreateAccount ? (
+              <>
+                {'. '}
+                <Link href="/register" replace style={styles.link}>
+                  Crear cuenta
+                </Link>
+              </>
+            ) : null}
+          </Text>
+        )}
+      </View>
+
+      <PillButton label={loading ? 'Iniciando sesión…' : 'Iniciar sesión'} onPress={onSubmit} disabled={!canSubmit} />
+    </OnboardingScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 12, justifyContent: 'center' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12 },
-  error: { color: '#c00' },
+  form: { gap: 32 },
+  error: { ...onboardingText.body, color: onboardingColors.error, paddingHorizontal: 24 },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
 });
