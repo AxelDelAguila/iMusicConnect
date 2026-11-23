@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { GenreTag } from '../../genres/components/GenreTag';
 import { EventReviews } from '../../reviews/components/EventReviews';
 import { PIN_COLORS } from '../constants';
 import type { EventArtist } from '../event-api';
@@ -75,6 +76,7 @@ export function EventSheet({ point, height, closing, onRequestClose, onClosed }:
               .filter(Boolean)
               .join(' · ')}
           </Text>
+          {event && <GenreTag genres={event.genres} />}
         </View>
         <Pressable onPress={onRequestClose} accessibilityRole="button" accessibilityLabel="Cerrar ficha" hitSlop={12}>
           <Text style={styles.close}>✕</Text>

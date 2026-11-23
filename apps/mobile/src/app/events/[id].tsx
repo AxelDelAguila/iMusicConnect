@@ -20,6 +20,7 @@ import {
   isWebUrl,
 } from '@/features/discovery/event-format';
 import { useEventDetail } from '@/features/discovery/hooks/useEventDetail';
+import { GenreTag } from '@/features/genres/components/GenreTag';
 import { EventReviews } from '@/features/reviews/components/EventReviews';
 import { colors } from '@/theme/colors';
 
@@ -97,6 +98,7 @@ export default function EventDetailScreen() {
           <Text style={styles.title}>{event.title}</Text>
           <Text style={styles.when}>{formatWhen(event.starts_at, event.ends_at)}</Text>
           {place ? <Text style={styles.muted}>{place}</Text> : null}
+          <GenreTag genres={event.genres} />
           {price ? (
             <View style={styles.priceChip}>
               <Text style={styles.priceText}>{price}</Text>

@@ -14,6 +14,7 @@ export interface EventInfo {
   artist_profile_id: string | null;
   venue_id: string | null;
   price: number | string | null; // numeric de Postgres; null en eventos antiguos sin precio
+  genres: string[] | null; // UT 976: p. ej. ["Rock"]; vacío en eventos anteriores
 }
 
 export interface EventArtist {
@@ -45,7 +46,7 @@ export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
     supabase
       .from('events')
       .select(
-        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id,price',
+        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id,price,genres',
       )
       .eq('id', eventId)
       .maybeSingle(),
