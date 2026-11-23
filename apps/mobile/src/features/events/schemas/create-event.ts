@@ -1,8 +1,11 @@
 import { z } from 'zod';
 
+import { GENRE_VALUES } from '@/features/genres/genres';
+
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
 export const MAX_EXTRA_ARTISTS = 20;
+export const GENRE_OTHER_MAX = 30;
 const PRICE_FORMAT = /^\d{1,6}([.,]\d{1,2})?$/;
 
 export function parsePrice(text: string): number {
@@ -36,6 +39,14 @@ export const createEventSchema = z
       .trim()
       .min(1, 'Tiene que elegir un precio')
       .regex(PRICE_FORMAT, 'Introduce un precio válido (por ejemplo 0, 12 o 12,50)'),
+
+    // UT 976: un género de la lista, obligatorio
+    genre: z
+      .enum(GENRE_VALUES)
+      .nullable()
+      .refine((genre) => Boolean(genre), 'Elige un género'),
+    // Solo se usa con "Otro"
+    genreOther: z.string(),
   })
   .superRefine((d, ctx) => {
     const issue = (path: string, message: string) =>
@@ -60,6 +71,13 @@ export const createEventSchema = z
     }
     if (d.endsAt && d.endsAt.getTime() <= d.startsAt.getTime()) {
       issue('endsAt', 'El fin debe ser posterior al inicio');
+    }
+
+    // Género "Otro": hay que escribirlo
+    if (d.genre === 'otro') {
+      const text = d.genreOther.trim();
+      if (text === '') issue('genreOther', 'Escribe el género');
+      else if (text.length > GENRE_OTHER_MAX) issue('genreOther', `Máximo ${GENRE_OTHER_MAX} caracteres`);
     }
 
     // Artistas adicionales: sin duplicados ni repetir el principal

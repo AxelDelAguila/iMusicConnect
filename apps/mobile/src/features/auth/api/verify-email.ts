@@ -1,14 +1,12 @@
 import { supabase } from '@/lib/supabase';
 
-// Confirma el correo con el código que Supabase envía al crear la cuenta.
-// Si es correcto, la sesión queda iniciada (use-session lo detecta solo).
-export async function verifyEmailCode(email: string, code: string) {
-  const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'signup' });
+// Comprueba el código de 6 dígitos que Supabase envía al crear la cuenta
+// (plantilla "Confirm signup" con {{ .Token }}). Si es correcto, la cuenta queda
+// verificada y la sesión iniciada. Devuelve el nombre de usuario para la bienvenida.
+export async function verifyEmail(email: string, code: string): Promise<{ username: string | null }> {
+  const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'signup' });
   if (error) throw error;
-}
 
-// Vuelve a enviar el correo con un código nuevo.
-export async function resendConfirmationCode(email: string) {
-  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
-  if (error) throw error;
+  const username = data.user?.user_metadata?.username;
+  return { username: typeof username === 'string' ? username : null };
 }

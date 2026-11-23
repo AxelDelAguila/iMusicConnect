@@ -66,11 +66,26 @@ export default function LoginScreen() {
                 </Link>
               </>
             ) : null}
+            {/* PA Cuenta sin verificar: enlace a la pantalla del código */}
+            {error.showVerify ? (
+              <>
+                {'. '}
+                <Link href={{ pathname: '/verify-email', params: { email: email.trim(), from: 'login' } }} replace style={styles.link}>
+                  Verificar cuenta
+                </Link>
+              </>
+            ) : null}
           </Text>
         )}
       </View>
 
       <PillButton label={loading ? 'Iniciando sesión…' : 'Iniciar sesión'} onPress={onSubmit} disabled={!canSubmit} />
+      <Text style={styles.footer}>
+        ¿No tienes cuenta?{' '}
+        <Link href="/register" replace style={styles.link}>
+          Crear cuenta
+        </Link>
+      </Text>
     </OnboardingScreen>
   );
 }
@@ -79,4 +94,5 @@ const styles = StyleSheet.create({
   form: { gap: 32 },
   error: { ...onboardingText.body, color: onboardingColors.error, paddingHorizontal: 24 },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
+  footer: { ...onboardingText.body, textAlign: 'center' },
 });

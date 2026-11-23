@@ -13,6 +13,7 @@ export type Event = {
   ends_at: string | null;
   ticket_url: string | null;
   price: number | null;
+  genres: string[]; // UT 976: un género, p. ej. ["Rock"] o ["Cumbia"]; vacío en eventos anteriores
   status: EventStatus;
   created_at: string;
   updated_at: string;

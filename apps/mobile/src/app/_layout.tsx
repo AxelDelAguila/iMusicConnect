@@ -27,7 +27,7 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { session, isLoading } = useSession();
-  const { phase } = useOnboarding();
+  const { phase, signUpEmail } = useOnboarding();
 
   if (isLoading) {
     return (
@@ -56,13 +56,17 @@ function RootNavigator() {
         <Stack.Screen name="register" />
       </Stack.Protected>
 
-      <Stack.Protected guard={showOnboarding} redirectTo={showVerify ? '/verify' : '/'}>
+      <Stack.Protected
+        guard={showOnboarding}
+        redirectTo={showVerify ? { pathname: '/verify-email', params: { email: signUpEmail ?? '' } } : '/'}
+      >
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
       </Stack.Protected>
 
-      {/* Tras el onboarding, si falta confirmar el correo: código de verificación */}
-      <Stack.Protected guard={showVerify} redirectTo="/">
-        <Stack.Screen name="verify" options={{ gestureEnabled: false }} />
+      {/* Código de verificación del correo: tras el onboarding (cuenta recién creada) o desde el
+          login cuando la cuenta existe sin verificar. Al verificar entra la sesión y se pasa a la app. */}
+      <Stack.Protected guard={showVerify || showAuth} redirectTo="/">
+        <Stack.Screen name="verify-email" />
       </Stack.Protected>
 
       <Stack.Protected guard={showApp} redirectTo="/welcome">
