@@ -1,150 +1,110 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatShortDate } from '@/features/artists/utils/events';
-import { useFollowedArtists, type FollowedArtist } from '@/features/follows/api/get-followed-artists';
-import { FollowedArtistCard } from '@/features/follows/components/FollowedArtistCard';
-import { NoFollowedArtists } from '@/features/follows/components/NoFollowedArtists';
+import { useTabBarSpace } from '@/components/navigation/FloatingTabBar';
+import { ScreenBackground } from '@/components/ScreenBackground';
+import { PillButton } from '@/components/ui/PillButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { useFollowedArtists } from '@/features/follows/api/get-followed-artists';
+import { FollowedArtistsStrip } from '@/features/follows/components/FollowedArtistsStrip';
 import { useFollows } from '@/features/follows/FollowsContext';
+import { useFeedPosts } from '@/features/posts/api/get-feed-posts';
+import { PostCard } from '@/features/posts/components/PostCard';
 import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
 
-const ARTIST_TYPE_LABEL = { solo: 'Solista', band: 'Banda' } as const;
+type Tab = 'forYou' | 'following';
 
-// Orden de la lista (PA Ver las artistas seguidas: "definir el orden"):
-// primero por fecha del próximo evento; las que no tienen eventos, al final por nombre
-function compareFollowed(a: FollowedArtist, b: FollowedArtist): number {
-  if (a.nextEvent && b.nextEvent) {
-    return new Date(a.nextEvent.startsAt).getTime() - new Date(b.nextEvent.startsAt).getTime();
-  }
-  if (a.nextEvent) return -1;
-  if (b.nextEvent) return 1;
-  return a.name.localeCompare(b.name, 'es');
-}
-
-function nextEventLabel(artist: FollowedArtist): string | null {
-  const event = artist.nextEvent;
-  if (!event) return null;
-  const place = event.venueName ? ` · ${event.venueName}` : '';
-  return `Próximo: ${formatShortDate(event.startsAt)} · ${event.title}${place}`;
-}
-
-export default function FollowingScreen() {
+// «SIGUIENDO» del diseño, titulada «Conocer»: feed de publicaciones.
+// - «Para ti»: últimas publicaciones de todos los artistas.
+// - «Siguiendo»: arriba los artistas que sigues (PA Ver las artistas seguidas) y debajo sus publicaciones.
+export default function DiscoverScreen() {
+  const [tab, setTab] = useState<Tab>('forYou');
+  const tabBarSpace = useTabBarSpace();
   const { followedIds, isLoading: followsLoading } = useFollows();
-  const query = useFollowedArtists(followedIds);
+  const followed = useFollowedArtists(followedIds);
+  const feed = useFeedPosts(tab === 'forYou' ? null : followedIds);
 
-  const artists = [...(query.data ?? [])].sort(compareFollowed);
+  const followingTab = tab === 'following';
+  const noFollows = followingTab && !followsLoading && followedIds.length === 0;
+  const loading = followingTab ? followsLoading || (feed.isLoading && followedIds.length > 0) : feed.isLoading;
 
-  function renderTitle() {
-    return <Text style={[styles.title, styles.titleAlone]}>Siguiendo</Text>;
-  }
-
-  if (followsLoading || (query.isLoading && followedIds.length > 0)) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        {renderTitle()}
-        <ActivityIndicator style={styles.message} color={colors.accent} />
-      </SafeAreaView>
-    );
-  }
-
-  if (query.isError) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        {renderTitle()}
+  function renderEmpty() {
+    if (loading) return <ActivityIndicator style={styles.message} color={colors.ink} />;
+    if (feed.isError) {
+      return (
+        <Pressable style={styles.message} onPress={() => void feed.refetch()} accessibilityRole="button">
+          <Text style={[typography.bodyLarge, styles.center]}>
+            No se han podido cargar las publicaciones. Toca para reintentar.
+          </Text>
+        </Pressable>
+      );
+    }
+    // PA Sin artistas seguidas (también si no hay sesión iniciada)
+    if (noFollows) {
+      return (
         <View style={styles.message}>
-          <Text style={styles.messageText}>No se ha podido cargar tu lista de artistas seguidas.</Text>
-          <Pressable onPress={() => query.refetch()}>
-            <Text style={styles.link}>Reintentar</Text>
-          </Pressable>
+          <Text style={typography.heading3}>Aún no sigues a ninguna artista</Text>
+          <Text style={[typography.bodyLarge, styles.center]}>
+            Sigue a tus artistas favoritas para ver sus publicaciones y enterarte de sus próximos conciertos.
+          </Text>
+          <PillButton label="Ver «Cerca de mí»" selected onPress={() => router.navigate('/')} />
         </View>
-      </SafeAreaView>
-    );
-  }
-
-  // PA Sin artistas seguidas (también si no hay sesión iniciada)
-  if (artists.length === 0) {
+      );
+    }
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        {renderTitle()}
-        <NoFollowedArtists
-          // "Cerca de mí" está en Explorar; de momento ambos botones llevan allí
-          onExplore={() => router.navigate('/')}
-          onNearby={() => router.navigate('/')}
-        />
-      </SafeAreaView>
+      <Text style={[typography.bodyLarge, styles.message, styles.center]}>
+        {followingTab ? 'Los artistas que sigues aún no han publicado nada.' : 'Todavía no hay publicaciones.'}
+      </Text>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <FlatList
-        data={artists}
-        keyExtractor={(artist) => artist.id}
-        contentContainerStyle={styles.list}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.title}>Siguiendo</Text>
-            <Text style={styles.count}>
-              {artists.length} {artists.length === 1 ? 'artista' : 'artistas'}
-            </Text>
-          </View>
-        }
-        renderItem={({ item }) => (
-          <FollowedArtistCard
-            name={item.name}
-            subtitle={[ARTIST_TYPE_LABEL[item.type], item.city].filter(Boolean).join(' · ')}
-            nextEventLabel={nextEventLabel(item)}
-            onPress={() => router.push({ pathname: '/artists/[id]', params: { id: item.id } })}
-          />
-        )}
-      />
-    </SafeAreaView>
+    <ScreenBackground>
+      <SafeAreaView style={styles.flex} edges={['top']}>
+        <FlatList
+          data={loading || feed.isError || noFollows ? [] : (feed.data ?? [])}
+          keyExtractor={(post) => post.id}
+          contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <Text style={typography.display}>Conocer</Text>
+              <SegmentedControl
+                options={[
+                  { key: 'forYou', label: 'Para ti' },
+                  { key: 'following', label: 'Siguiendo' },
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
+              {followingTab && followed.data?.length ? <FollowedArtistsStrip artists={followed.data} /> : null}
+            </View>
+          }
+          ListEmptyComponent={renderEmpty()}
+          ItemSeparatorComponent={() => <View style={styles.divider} />}
+          renderItem={({ item }) => (
+            <PostCard
+              post={item}
+              artistName={item.artist_profiles?.name ?? 'Artista'}
+              artistAvatarUrl={item.artist_profiles?.avatar_url ?? null}
+              onPressAuthor={() =>
+                router.push({ pathname: '/artists/[id]', params: { id: item.artist_profile_id } })
+              }
+            />
+          )}
+        />
+      </SafeAreaView>
+    </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  list: {
-    padding: 20,
-    gap: 10,
-  },
-  header: {
-    gap: 4,
-    marginBottom: 6,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.text,
-    fontFamily: Platform.select({ ios: 'Georgia', default: 'serif' }),
-  },
-  titleAlone: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  count: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginBottom: 8,
-  },
-  message: {
-    marginTop: 32,
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 20,
-  },
-  messageText: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  link: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.accent,
-  },
+  flex: { flex: 1 },
+  list: { paddingHorizontal: 16, paddingTop: 16, gap: 24 },
+  header: { gap: 24 },
+  divider: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.6)' },
+  message: { marginTop: 32, alignItems: 'center', gap: 16, paddingHorizontal: 16 },
+  center: { textAlign: 'center' },
 });

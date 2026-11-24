@@ -8,6 +8,12 @@ import { removePostMedia, uploadPostMedia } from './upload-post-media';
 
 export type CreatePostParams = { artistId: string; input: CreatePostInput };
 
+// Título y mensaje en un solo texto: el título es la primera línea (ver splitPostBody)
+function toPostBody({ title, body }: CreatePostInput): string | null {
+  const text = [title, body].filter((part) => part.length > 0).join('\n');
+  return text.length > 0 ? text : null;
+}
+
 // 1) sube media  2) inserta post  → si 2 falla, limpia lo subido en 1.
 // author_user_id lo rellena la DB (default auth.uid()) y el RLS lo verifica.
 export async function createPost({ artistId, input }: CreatePostParams): Promise<Post> {
@@ -17,7 +23,7 @@ export async function createPost({ artistId, input }: CreatePostParams): Promise
     .from('posts')
     .insert({
       artist_profile_id: artistId,
-      body: input.body.length > 0 ? input.body : null,
+      body: toPostBody(input),
       media_paths: paths,
       event_id: input.eventId,
     })

@@ -1,33 +1,32 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfirmSheet } from '@/components/ConfirmSheet';
+import { ScreenBackground } from '@/components/ScreenBackground';
 import { Toast, type ToastMessage } from '@/components/Toast';
-import { ArtistBioAndMedia } from '@/features/artists/components/ArtistBioAndMedia';
-import { ArtistEventsTabs } from '@/features/artists/components/ArtistEventsTabs';
-import { ArtistProfileHeader } from '@/features/artists/components/ArtistProfileHeader';
-import { ArtistsActionBar } from '@/features/artists/components/ArtistsActionBar';
+import { ArtistProfileContent } from '@/features/artists/components/ArtistProfileContent';
 import {
   ProfileStatusMessage,
   profileLoadErrorTexts,
   profileUnavailableTexts,
 } from '@/features/artists/components/ProfileStatusMessage';
 import { useArtistPage } from '@/features/artists/hooks/useArtistPage';
-import { toArtistEvents, toHeaderProps } from '@/features/artists/mappers/artistDetailMapper';
 import { useFollows } from '@/features/follows/FollowsContext';
 import { colors } from '@/theme/colors';
-import { ArtistReviews } from '@/features/artists/components/ArtistReviews';
 
-// Pantalla de "Usuario visualiza perfil de artista". La ruta es /artists/<id> (UUID de artist_profiles).
-// Datos de Supabase: perfil, valoraciones y próximos eventos (useArtistPage).
+// Pantalla de "Usuario visualiza perfil de artista" (diseño final «PERFIL ARTISTA»).
+// La ruta es /artists/<id> (UUID de artist_profiles).
+// Datos de Supabase: perfil, valoraciones y conciertos (useArtistPage) y publicaciones (useArtistPosts).
 // Seguimiento: FollowsContext, guardado en la cuenta del usuario (UT Seguir artista).
 export default function ArtistProfileScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
   const id = typeof params.id === 'string' ? params.id : undefined;
 
   const { detail, status, retry } = useArtistPage(id);
+  const insets = useSafeAreaInsets();
   const { isFollowing, follow, unfollow } = useFollows();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [confirmUnfollowVisible, setConfirmUnfollowVisible] = useState(false);
@@ -36,10 +35,10 @@ export default function ArtistProfileScreen() {
 
   if (status === 'loading' || !id) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.accent} />
+      <ScreenBackground style={styles.center}>
+        <ActivityIndicator size="large" color={colors.ink} />
         <StatusBar style="dark" />
-      </View>
+      </ScreenBackground>
     );
   }
 
@@ -70,7 +69,7 @@ export default function ArtistProfileScreen() {
     const result = await follow(artistId);
     if (result === 'needs-login') {
       // Al iniciar sesión se sigue automáticamente (PA Seguir sin haber iniciado sesión)
-            router.push({ pathname: '/login', params: { from: 'follow' } });
+            router.push('/login');
     } else if (result === 'error') {
       setToast({
         message: `No se ha podido seguir a ${artistName}.`,
@@ -117,25 +116,14 @@ export default function ArtistProfileScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      {/* Parte que se desplaza */}
-      <ScrollView contentContainerStyle={styles.content}>
-        <ArtistProfileHeader
-          {...toHeaderProps(detail)}
-          // El número de seguidores no se muestra por ahora (PA Privacidad: "si procede")
+    <ScreenBackground>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+        <ArtistProfileContent
+          artistId={artistId}
+          detail={detail}
           isFollowing={following}
           onToggleFollow={handleToggleFollow}
           onBack={() => router.back()}
-        />
-        <ArtistBioAndMedia bio={detail.profile.bio} />
-        <ArtistReviews reviews={detail.reviews} />
-        <ArtistEventsTabs
-          events={toArtistEvents(detail)}
-          onPressEvent={(event) =>
-            router.push({ pathname: '/events/[id]', params: { id: event.id } })
-          }
-          isFollowing={following}
-          onFollow={() => void handleFollow()}
         />
       </ScrollView>
 
@@ -150,9 +138,6 @@ export default function ArtistProfileScreen() {
         />
       </View>
 
-      {/* Barra fija en la parte inferior */}
-      <ArtistsActionBar artistName={artistName} />
-
       <ConfirmSheet
         visible={confirmUnfollowVisible}
         title={`¿Dejar de seguir a ${artistName}?`}
@@ -162,28 +147,20 @@ export default function ArtistProfileScreen() {
         onCancel={() => setConfirmUnfollowVisible(false)}
       />
       <StatusBar style="dark" />
-    </View>
+    </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingBottom: 24,
-  },
-  // Flota encima del contenido, justo por encima de la barra inferior
+  content: { gap: 32 },
+  // Flota encima del contenido, cerca del borde inferior
   toastContainer: {
     position: 'absolute',
     left: 16,
     right: 16,
-    bottom: 96,
+    bottom: 32,
   },
   center: {
-    flex: 1,
-    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -10,7 +10,7 @@ const DEBOUNCE_MS = 300;
 export function useMapPoints(
   center: Coordinates,
   radiusKm: number,
-  artistType: ArtistTypeFilter,
+  artistType: ArtistTypeFilter = 'all',
   query = '',
   genres: string[] = [],
 ) {

@@ -9,7 +9,7 @@ export function validateReview(
     }
 
     if(comment.length > MAX_COMMENT_LENGTH){
-        return "El comentario no puede superear los 2000 caracterers"
+        return "El comentario no puede superar los 2000 caracteres"
     }
 
     return null;

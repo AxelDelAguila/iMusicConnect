@@ -17,6 +17,7 @@ function toCoords(position: Location.LocationObject): Coordinates {
 export function useLocation() {
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [city, setCity] = useState<string | null>(null);
+  const [country, setCountry] = useState<string | null>(null);
   const [status, setStatus] = useState<LocationStatus>('loading');
   const subscription = useRef<Location.LocationSubscription | null>(null);
   const geocoded = useRef(false);
@@ -66,9 +67,15 @@ export function useLocation() {
     if (!coords || geocoded.current) return;
     geocoded.current = true;
     Location.reverseGeocodeAsync(coords)
-      .then(([place]) => setCity(place?.city ?? place?.subregion ?? place?.region ?? null))
-      .catch(() => setCity(null));
+      .then(([place]) => {
+        setCity(place?.city ?? place?.subregion ?? place?.region ?? null);
+        setCountry(place?.country ?? null);
+      })
+      .catch(() => {
+        setCity(null);
+        setCountry(null);
+      });
   }, [coords]);
 
-  return { coords, city, status, retry: start };
+  return { coords, city, country, status, retry: start };
 }

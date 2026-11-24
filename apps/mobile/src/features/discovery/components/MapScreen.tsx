@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Circle, type Region } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLocation, type LocationStatus } from '../../../hooks/useLocation';
-import type { Place } from '../../../hooks/usePlaceSearch';
+import { LocateIcon } from '@/components/icons/UiIcons';
+import { useTabBarSpace } from '@/components/navigation/FloatingTabBar';
+import { ScreenBackground } from '@/components/ScreenBackground';
+import { PillButton } from '@/components/ui/PillButton';
+import { useLocation, type LocationStatus } from '@/hooks/useLocation';
+import type { Place } from '@/hooks/usePlaceSearch';
+import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
+
 import { DEFAULT_CENTER, DEFAULT_CITY, DEFAULT_FILTERS } from '../constants';
-import { matchesDateFilter } from '../date-filter';
+import { dateFilterLabel, matchesDateFilter } from '../date-filter';
 import { useMapPoints } from '../hooks/useMapPoints';
 import type { Coordinates, MapFilters, MapPoint } from '../types';
-import { ArtistSheet } from './ArtistSheet';
 import { EventSheet } from './EventSheet';
 import { FiltersModal } from './FiltersModal';
 import { MapPin } from './MapPin';
-import { PlaceSearchModal } from './PlaceSearchModal';
+import { PlaceSearchBar } from './PlaceSearchBar';
 
 // Delta aproximado para que el radio quede visible con margen (1° ≈ 111 km).
 function regionForRadius(center: Coordinates, radiusKm: number): Region {
@@ -28,41 +34,49 @@ const STATUS_MESSAGES: Partial<Record<LocationStatus, string>> = {
   error: 'No se pudo obtener tu ubicación. Mostrando una zona de ejemplo.',
 };
 
-// La ficha del artista ocupa la mitad de la pantalla; el mapa queda visible detrás.
-const SHEET_HEIGHT_RATIO = 0.5;
+// «25km  •  2 meses  •  Hip hop  •  Soul»
+function filtersSummary(filters: MapFilters): string {
+  return [`${filters.radiusKm}km`, dateFilterLabel(filters), ...filters.genres].filter(Boolean).join('  •  ');
+}
 
+// Mapa (diseño final): buscador, ciudad con el resumen de filtros y conciertos como pines.
 export function MapScreen() {
   const mapRef = useRef<MapView>(null);
   const currentRegion = useRef<Region | null>(null);
-  const { height: windowHeight } = useWindowDimensions();
+  const tabBarSpace = useTabBarSpace();
   const { coords, city, status, retry } = useLocation();
 
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_FILTERS);
-  const { artistType, radiusKm, genres } = filters;
+  const { radiusKm } = filters;
   const filtersActive =
-    artistType !== DEFAULT_FILTERS.artistType ||
+    filters.artistType !== DEFAULT_FILTERS.artistType ||
     radiusKm !== DEFAULT_FILTERS.radiusKm ||
-    genres.length > 0 ||
     filters.dateFrom !== null ||
-    filters.dateTo !== null;
+    filters.dateTo !== null ||
+    filters.genres.length > 0;
 
   // Lugar elegido en el buscador. Si es null, se usa el GPS.
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null); // artista o evento con ficha abierta
-  const [sheetClosing, setSheetClosing] = useState(false); // la ficha se está deslizando hacia abajo
+  const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null); // concierto con ficha abierta
 
   // Centro del radio: lugar buscado, o tu posición real, o la zona de ejemplo.
   const center = selectedPlace?.coords ?? coords ?? DEFAULT_CENTER;
 
-  // Artistas y eventos de la base de datos dentro del radio y con los filtros (lo hace Supabase).
-  // Géneros (y texto) se filtran en Supabase; las fechas se aplican aquí sin recargar.
-  const { points: nearbyPoints, status: pointsStatus, refetch } = useMapPoints(center, radiusKm, artistType, '', genres);
-  const points = useMemo(
-    () => nearbyPoints.filter((point) => matchesDateFilter(point, filters)),
-    [nearbyPoints, filters],
+  // Géneros y tipo se filtran en Supabase; las fechas se aplican aquí sin recargar.
+  const { points: nearbyPoints, status: pointsStatus, refetch } = useMapPoints(
+    center,
+    radiusKm,
+    filters.artistType,
+    '',
+    filters.genres,
   );
+  const events = useMemo(() => nearbyPoints.filter((point) => point.kind === 'event'), [nearbyPoints]);
+  const points = useMemo(
+    () => events.filter((point) => matchesDateFilter(point, filters)),
+    [events, filters],
+  );
+  const loadingPoints = pointsStatus === 'loading' && events.length === 0;
 
   // La primera vez que llega el GPS, la cámara vuela a tu posición.
   const hasCentered = useRef(false);
@@ -97,9 +111,8 @@ export function MapScreen() {
     }
   };
 
-  // Al abrir una ficha, el pin se desplaza a la mitad visible del mapa (la de arriba).
+  // Al abrir la ficha, el pin se desplaza a la mitad visible del mapa (la de arriba).
   const selectPoint = (point: MapPoint) => {
-    setSheetClosing(false);
     setSelectedPoint(point);
     const region = currentRegion.current ?? regionForRadius(center, radiusKm);
     mapRef.current?.animateToRegion(
@@ -112,128 +125,78 @@ export function MapScreen() {
     );
   };
 
-  // Propiedades comunes de la ficha del artista o del evento seleccionado.
-  const sheetProps = selectedPoint && {
-    point: selectedPoint,
-    height: windowHeight * SHEET_HEIGHT_RATIO,
-    closing: sheetClosing,
-    onRequestClose: () => setSheetClosing(true),
-    onClosed: () => {
-      setSelectedPoint(null);
-      setSheetClosing(false);
-    },
-  };
+  const statusMessage = selectedPlace ? null : STATUS_MESSAGES[status];
+  // Del lugar buscado se muestra solo el primer trozo («Alicante, Comunidad Valenciana…» → «Alicante»)
+  const placeName = selectedPlace?.label.split(',')[0] ?? (coords ? (city ?? 'Tu ubicación') : DEFAULT_CITY);
 
-  const statusMessage = STATUS_MESSAGES[status];
-  const label = selectedPlace?.label ?? (coords ? (city ?? 'Tu ubicación') : DEFAULT_CITY);
+  let countLabel: string;
+  if (loadingPoints) countLabel = 'Cargando…';
+  else if (points.length > 0) countLabel = `${points.length} ${points.length === 1 ? 'evento' : 'eventos'}`;
+  else countLabel = filtersActive ? 'Ningún evento con estos filtros' : 'Sin eventos';
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.logo}>Eventos cerca de mí</Text>
-        <Pressable
-          style={styles.locationPill}
-          onPress={() => setSearchOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Cambiar ubicación de búsqueda"
-        >
-          <Text style={styles.locationText} numberOfLines={1}>
-            {label} · {radiusKm} km
-          </Text>
-          <Text style={styles.chevron}>⌄</Text>
-        </Pressable>
-        {!selectedPlace && statusMessage && <Text style={styles.notice}>{statusMessage}</Text>}
-        {pointsStatus === 'error' ? (
-          <Pressable onPress={refetch} accessibilityRole="button">
-            <Text style={styles.notice}>No se pudieron cargar los datos. Toca para reintentar.</Text>
-          </Pressable>
-        ) : pointsStatus === 'loading' && points.length === 0 ? (
-          <Text style={styles.count}>Cargando eventos…</Text>
-        ) : (
-          <Text style={styles.count}>
-            {points.length > 0
-              ? `${points.length} ${points.length === 1 ? 'evento' : 'eventos'} en esta zona`
-              : filtersActive
-                ? 'Ningún evento cumple los filtros en esta zona.'
-                : 'No hay eventos en esta zona todavía.'}
-          </Text>
-        )}
-      </View>
+    <ScreenBackground>
+      <SafeAreaView style={styles.flex} edges={['top']}>
+        <View style={styles.header}>
+          <PlaceSearchBar onSelectPlace={selectPlace} near={coords ?? undefined} />
+          <View style={styles.data}>
+            <Text style={typography.display} numberOfLines={1}>
+              {placeName}
+            </Text>
+            <View style={styles.summary}>
+              <Text style={[typography.bodyLarge, styles.flex]}>{filtersSummary(filters)}</Text>
+              <Text style={typography.bodyLarge}>{countLabel}</Text>
+            </View>
+            {statusMessage ? <Text style={typography.body}>{statusMessage}</Text> : null}
+            {pointsStatus === 'error' ? (
+              <Pressable onPress={refetch} accessibilityRole="button">
+                <Text style={[typography.body, styles.link]}>No se pudieron cargar los eventos. Toca para reintentar.</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
 
-      <View style={styles.mapWrapper}>
-        <MapView
-          ref={mapRef}
-          style={StyleSheet.absoluteFill}
-          initialRegion={regionForRadius(DEFAULT_CENTER, radiusKm)}
-          showsUserLocation={status === 'granted'}
-          showsMyLocationButton={false}
-          onRegionChangeComplete={(region) => {
-            currentRegion.current = region;
-          }}
-        >
-          <Circle
-            center={center}
-            radius={radiusKm * 1000}
-            strokeColor="rgba(66,133,244,0.6)"
-            fillColor="rgba(66,133,244,0.12)"
-          />
-          {points.map((point) => (
-            <MapPin key={point.id} point={point} onSelect={selectPoint} />
-          ))}
-        </MapView>
-
-        {selectedPoint && sheetProps ? (
-          <>
-            {/* Capa transparente: con la ficha abierta el mapa se ve pero no se mueve, y tocarlo
-                la cierra al instante (sin esperar al retraso del toque nativo del mapa). */}
-            <Pressable
-              style={StyleSheet.absoluteFill}
-              onPressIn={() => setSheetClosing(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar ficha"
+        <View style={styles.flex}>
+          <MapView
+            ref={mapRef}
+            style={StyleSheet.absoluteFill}
+            initialRegion={regionForRadius(DEFAULT_CENTER, radiusKm)}
+            showsUserLocation={status === 'granted'}
+            showsMyLocationButton={false}
+            onRegionChangeComplete={(region) => {
+              currentRegion.current = region;
+            }}
+          >
+            <Circle
+              center={center}
+              radius={radiusKm * 1000}
+              strokeColor={colors.brand02}
+              fillColor="rgba(225, 143, 66, 0.12)"
             />
-            {selectedPoint.kind === 'artist' ? (
-              <ArtistSheet key={selectedPoint.id} {...sheetProps} />
-            ) : (
-              <EventSheet
-                key={selectedPoint.id}
-                {...sheetProps}
-                onCancelled={() => {
-                  refetch(); // el evento cancelado desaparece del mapa
-                  setSheetClosing(true);
-                }}
-              />
-            )}
-          </>
-        ) : (
-          <>
+            {points.map((point) => (
+              <MapPin key={point.id} point={point} onSelect={selectPoint} />
+            ))}
+          </MapView>
+
+          {/* «botones flotantes»: encima de la barra de navegación, alineados a la derecha */}
+          <View style={[styles.floating, { bottom: tabBarSpace + 8 }]} pointerEvents="box-none">
             <Pressable
-              style={[styles.roundButton, styles.filterButton]}
-              onPress={() => setFiltersOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Abrir filtros"
-            >
-              <Text style={styles.filterText}>Filtros</Text>
-              {filtersActive && <View style={styles.badge} />}
-            </Pressable>
-            <Pressable
-              style={[styles.roundButton, styles.locateButton]}
+              style={styles.locate}
               onPress={recenter}
               accessibilityRole="button"
               accessibilityLabel="Centrar en mi ubicación"
             >
-              <Text style={styles.locateIcon}>◎</Text>
+              <LocateIcon />
             </Pressable>
-          </>
-        )}
-      </View>
+            <PillButton label="Filtros" floating onPress={() => setFiltersOpen(true)} />
+          </View>
+        </View>
+      </SafeAreaView>
 
-      <PlaceSearchModal
-        visible={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onSelectPlace={selectPlace}
-        onUseMyLocation={recenter}
-        near={coords ?? undefined}
+      <EventSheet
+        point={selectedPoint}
+        onClose={() => setSelectedPoint(null)}
+        onCancelled={() => void refetch()}
       />
       <FiltersModal
         visible={filtersOpen}
@@ -241,54 +204,41 @@ export function MapScreen() {
         onClose={() => setFiltersOpen(false)}
         onApply={applyFilters}
       />
-    </SafeAreaView>
+    </ScreenBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#fff' },
-  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 8 },
-  logo: { fontSize: 22, fontWeight: '800', letterSpacing: 1, color: '#1F2430' },
-  locationPill: {
-    borderWidth: 1,
-    borderColor: '#D9DCE3',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+  flex: { flex: 1 },
+  // «header mapa»: buscador y datos, sobre el degradado
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+    gap: 24,
+    zIndex: 10, // el desplegable del buscador queda por encima del mapa
   },
-  locationText: { flex: 1, fontSize: 15, color: '#1F2430' },
-  chevron: { fontSize: 16, color: '#5B6170' },
-  notice: { fontSize: 12, color: '#8A6D00' },
-  count: { fontSize: 12, color: '#5B6170' },
-  mapWrapper: { flex: 1 },
-  roundButton: {
+  data: { gap: 8 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  link: { textDecorationLine: 'underline' },
+  floating: {
     position: 'absolute',
-    bottom: 24,
-    backgroundColor: '#fff',
+    right: 16,
+    alignItems: 'flex-end',
+    gap: 24,
+  },
+  // «volver ubicación»: círculo blanco de 42 con «sombra flotante»
+  locate: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 4,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.25,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
-  filterButton: { right: 16, height: 48, borderRadius: 24, paddingHorizontal: 18 },
-  filterText: { fontSize: 15, fontWeight: '600', color: '#1F2430' },
-  badge: {
-    position: 'absolute',
-    top: 6,
-    right: 8,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#7B5EA7',
-  },
-  // Encima del botón de filtros (24 de margen + 48 de alto + 12 de separación).
-  locateButton: { right: 16, bottom: 84, width: 48, height: 48, borderRadius: 24 },
-  locateIcon: { fontSize: 24, color: '#7B5EA7' },
 });

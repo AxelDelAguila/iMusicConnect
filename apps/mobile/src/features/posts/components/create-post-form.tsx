@@ -1,12 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { ReactNode } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinkIcon, MusicNoteIcon } from '@/components/icons/FormIcons';
+import { BackIcon } from '@/components/icons/UiIcons';
+import { CtaButton } from '@/components/ui/CtaButton';
+import { PillButton } from '@/components/ui/PillButton';
 import { toUserMessage } from '@/lib/errors';
+import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
 
 import { useCreatePost } from '../api/create-post';
 import { useLinkableEvents } from '../api/get-linkable-events';
-import { createPostSchema, POST_BODY_MAX, type CreatePostInput } from '../schemas/create-post';
+import { createPostSchema, POST_MESSAGE_MAX, POST_TITLE_MAX, type CreatePostInput } from '../schemas/create-post';
 import { MediaPicker } from './media-picker';
 
 type Props = {
@@ -14,16 +22,20 @@ type Props = {
   onSuccess: () => void;
 };
 
+const PLACEHOLDER = 'rgba(12, 12, 13, 0.6)';
+
+// Formulario «CREAR PUBLICACIÓN» del diseño: título, mensaje, imágenes, audio y enlace
+// (estos dos se ven pero aún no funcionan) y, fuera del diseño, vincular a un evento.
 export function CreatePostForm({ artistId, onSuccess }: Props) {
   const createPost = useCreatePost();
   const events = useLinkableEvents(artistId);
+  const insets = useSafeAreaInsets();
 
-  const { control, handleSubmit, watch, formState: { errors } } = useForm<CreatePostInput>({
+  const { control, handleSubmit, formState: { errors } } = useForm<CreatePostInput>({
     resolver: zodResolver(createPostSchema),
-    defaultValues: { body: '', media: [], eventId: null },
+    defaultValues: { title: '', body: '', media: [], eventId: null },
   });
 
-  const bodyLength = watch('body').length;
   const busy = createPost.isPending;
 
   const onSubmit = handleSubmit((input) =>
@@ -31,78 +43,137 @@ export function CreatePostForm({ artistId, onSuccess }: Props) {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Controller
-        control={control}
-        name="body"
-        render={({ field }) => (
-          <TextInput
-            style={styles.body}
-            placeholder="¿Qué quieres contar?"
-            multiline
-            maxLength={POST_BODY_MAX}
-            editable={!busy}
-            value={field.value}
-            onChangeText={field.onChange}
-            onBlur={field.onBlur}
-          />
-        )}
-      />
-      <Text style={styles.counter}>{bodyLength}/{POST_BODY_MAX}</Text>
-      {errors.body && <Text style={styles.error}>{errors.body.message}</Text>}
+    <ScrollView
+      contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 24 }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Section label="Título" error={errors.title?.message}>
+        <Controller
+          control={control}
+          name="title"
+          render={({ field }) => (
+            <TextInput
+              style={[typography.bodyLarge, styles.input]}
+              placeholder="Pon el título de tu publicación"
+              placeholderTextColor={PLACEHOLDER}
+              maxLength={POST_TITLE_MAX}
+              editable={!busy}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
+        />
+      </Section>
+      <Divider />
 
-      <Controller
-        control={control}
-        name="media"
-        render={({ field }) => <MediaPicker value={field.value} onChange={field.onChange} disabled={busy} />}
-      />
-      {errors.media && <Text style={styles.error}>{errors.media.message ?? 'Archivos no válidos'}</Text>}
+      <Section label="Mensaje" error={errors.body?.message}>
+        <Controller
+          control={control}
+          name="body"
+          render={({ field }) => (
+            <TextInput
+              style={[typography.bodyLarge, styles.input, styles.message]}
+              placeholder="Qué le quieres decir a la gente"
+              placeholderTextColor={PLACEHOLDER}
+              multiline
+              maxLength={POST_MESSAGE_MAX}
+              editable={!busy}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
+        />
+      </Section>
+      <Divider />
 
-      {!!events.data?.length && (
-        <View style={styles.section}>
-          <Text style={styles.label}>Vincular a un evento (opcional)</Text>
-          <Controller
-            control={control}
-            name="eventId"
-            render={({ field }) => (
-              <View style={styles.chips}>
-                {events.data.map((ev) => {
-                  const selected = field.value === ev.id;
-                  return (
-                    <Pressable
-                      key={ev.id}
-                      disabled={busy}
-                      onPress={() => field.onChange(selected ? null : ev.id)}
-                      style={[styles.chip, selected && styles.chipSelected]}
-                    >
-                      <Text style={selected && styles.chipTextSelected}>
-                        {ev.title} · {new Date(ev.starts_at).toLocaleDateString()}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-          />
-        </View>
-      )}
+      <Section label="Agregar imágenes" error={errors.media?.message}>
+        <Controller
+          control={control}
+          name="media"
+          render={({ field }) => <MediaPicker value={field.value} onChange={field.onChange} disabled={busy} />}
+        />
+      </Section>
+      <Divider />
 
-      {createPost.isError && <Text style={styles.error}>{toUserMessage(createPost.error)}</Text>}
+      {/* En el diseño, pero aún sin función: se ven desactivados */}
+      <DisabledRow icon={<MusicNoteIcon />} label="Agregar audio" />
+      <Divider />
+      <DisabledRow icon={<LinkIcon />} label="Agregar enlace" />
+      <Divider />
 
-      {busy ? <ActivityIndicator /> : <Button title="Publicar" onPress={() => onSubmit()} />}
+      {/* No está en el diseño: se mantiene a petición. Solo si hay eventos que vincular */}
+      {events.data?.length ? (
+        <>
+          <Section label="Vincular a un evento (opcional)">
+            <Controller
+              control={control}
+              name="eventId"
+              render={({ field }) => (
+                <View style={styles.chips}>
+                  {events.data.map((ev) => {
+                    const selected = field.value === ev.id;
+                    return (
+                      <PillButton
+                        key={ev.id}
+                        label={`${ev.title} · ${new Date(ev.starts_at).toLocaleDateString('es-ES')}`}
+                        selected={selected}
+                        onPress={() => !busy && field.onChange(selected ? null : ev.id)}
+                      />
+                    );
+                  })}
+                </View>
+              )}
+            />
+          </Section>
+          <Divider />
+        </>
+      ) : null}
+
+      {createPost.isError ? <Text style={typography.body}>{toUserMessage(createPost.error)}</Text> : null}
+      <CtaButton label="Publicar" variant="light" loading={busy} onPress={() => void onSubmit()} />
     </ScrollView>
   );
 }
 
+function Section({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={typography.bodyLarge}>{label}</Text>
+      {children}
+      {error ? <Text style={[typography.body, styles.error]}>{error}</Text> : null}
+    </View>
+  );
+}
+
+function DisabledRow({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <View style={[styles.row, styles.disabled]} accessibilityState={{ disabled: true }}>
+      {icon}
+      <Text style={[typography.bodyLarge, styles.flex]}>{label}</Text>
+      <View style={styles.chevron}>
+        <BackIcon />
+      </View>
+    </View>
+  );
+}
+
+// «divisor»: línea blanca translúcida
+function Divider() {
+  return <View style={styles.divider} />;
+}
+
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12 },
-  body: { minHeight: 120, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, textAlignVertical: 'top' },
-  counter: { alignSelf: 'flex-end', color: '#888', fontSize: 12 },
+  container: { paddingHorizontal: 16, gap: 24 },
+  flex: { flex: 1 },
   section: { gap: 8 },
-  label: { fontWeight: '600' },
+  input: { paddingVertical: 0 },
+  message: { minHeight: 56, textAlignVertical: 'top' },
+  divider: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.6)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  disabled: { opacity: 0.5 },
+  chevron: { transform: [{ scaleX: -1 }] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, borderColor: '#ccc' },
-  chipSelected: { backgroundColor: '#111', borderColor: '#111' },
-  chipTextSelected: { color: '#fff' },
-  error: { color: '#c00' },
+  error: { color: colors.danger },
 });

@@ -63,7 +63,9 @@ export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
   if (!eventRes.data) throw new EventNotFoundError();
   if (guestsRes.error) throw guestsRes.error;
 
-  const event = eventRes.data as EventInfo;
+  // Los eventos antiguos pueden tener genres = null; la UI siempre trabaja con un array.
+  const raw = eventRes.data as Omit<EventInfo, 'genres'> & { genres?: string[] | null };
+  const event: EventInfo = { ...raw, genres: raw.genres ?? [] };
 
   // Primero quien organiza el evento y después los invitados, por orden de cartel.
   const artistIds = [

@@ -20,6 +20,14 @@ export const ARTIST_TYPE_OPTIONS = [
   { value: 'solo', label: 'Solistas' },
 ] as const;
 
+// Atajos de «Días» en los filtros: desde hoy hasta dentro de N días o meses
+export const DAY_PRESETS = [
+  { label: '7 días', days: 7 },
+  { label: '14 días', days: 14 },
+  { label: '1 mes', months: 1 },
+  { label: '2 meses', months: 2 },
+] as const;
+
 // Colores de los pines y de sus miniaturas en las fichas.
 export const PIN_COLORS = {
   artist: '#2D9CFF', // azul brillante del artista
