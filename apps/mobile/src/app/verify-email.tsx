@@ -9,6 +9,7 @@ import { verifyEmail } from '@/features/auth/api/verify-email';
 import { AuthLayout } from '@/features/auth/components/AuthLayout';
 import { PillInput } from '@/features/auth/components/PillInput';
 import { getVerifyError } from '@/features/auth/verify-errors';
+import { useOnboarding } from '@/features/onboarding/OnboardingContext';
 import { colors } from '@/theme/colors';
 import { fonts, typography } from '@/theme/typography';
 
@@ -16,11 +17,12 @@ const CODE_LENGTH = 8;
 
 // Pantalla "Verificar correo" (UT verificación de cuenta). Sin diseño propio: mismo estilo que «Crea tu cuenta».
 // Llega con ?email=...
-// - Desde "Crear cuenta": el código ya se ha enviado al registrarse.
+// - Desde "Crear cuenta": se muestra tras el onboarding; el código ya se envió al registrarse.
 // - Desde "Iniciar sesión" (?from=login): la cuenta existe sin verificar, se envía un código nuevo al abrir.
 export default function VerifyEmailScreen() {
   const { email, from } = useLocalSearchParams<{ email?: string; from?: string }>();
   const { showToast } = useToast();
+  const { finishVerification } = useOnboarding();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -76,6 +78,7 @@ export default function VerifyEmailScreen() {
     // PA Código correcto: cuenta verificada y sesión iniciada; el router lleva solo a la pantalla
     // de inicio, donde se ve la bienvenida
     showToast(username ? `¡Bienvenido/a, ${username}!` : '¡Cuenta verificada!');
+    finishVerification();
   };
 
   return (

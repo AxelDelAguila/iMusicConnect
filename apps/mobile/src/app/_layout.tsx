@@ -6,11 +6,30 @@ import { ActivityIndicator, View } from 'react-native';
 import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/features/auth/api/use-session';
 import { FollowsProvider } from '@/features/follows/FollowsContext';
+import { OnboardingProvider, useOnboarding } from '@/features/onboarding/OnboardingContext';
 import { AppProvider } from '@/providers/app-provider';
 import { fontAssets } from '@/theme/typography';
 
 export default function RootLayout() {
+  return (
+    <AppProvider>
+      {/* Seguimientos compartidos entre pantallas (guardados en la cuenta del usuario) */}
+      <FollowsProvider>
+        {/* Mensajes breves visibles en todas las pantallas */}
+        <ToastProvider>
+          <OnboardingProvider>
+            <StatusBar style="dark" />
+            <RootNavigator />
+          </OnboardingProvider>
+        </ToastProvider>
+      </FollowsProvider>
+    </AppProvider>
+  );
+}
+
+function RootNavigator() {
   const { session, isLoading } = useSession();
+  const { phase, signUpEmail } = useOnboarding();
   // Rethink Sans (diseño final). Si falla la carga se sigue con la fuente del sistema.
   const [fontsLoaded, fontError] = useFonts(fontAssets);
 
@@ -22,44 +41,55 @@ export default function RootLayout() {
     );
   }
 
-  const signedIn = !!session;
+  // Toda la app requiere sesión. Sin sesión se ve la bienvenida (con Iniciar sesión / Crear cuenta).
+  // Mientras se crea la cuenta se mantiene aunque la sesión ya exista, y justo después se muestra el
+  // onboarding (solo al registrarse, nunca al iniciar sesión) y, si falta confirmar el correo, la
+  // pantalla del código. Con sesión y sin flujo en curso se ve la app.
+  const showAuth = phase === 'signingUp' || (phase === 'idle' && !session);
+  const showOnboarding = phase === 'onboarding';
+  const showVerify = phase === 'verifying';
+  const showApp = phase === 'idle' && !!session;
 
   return (
-    <AppProvider>
-      {/* Seguimientos compartidos entre pantallas (guardados en la cuenta del usuario) */}
-      <FollowsProvider>
-        {/* Mensajes breves visibles en todas las pantallas */}
-        <ToastProvider>
-          <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false }}>
-            {/* Toda la app requiere sesión. Sin ella, el router lleva a «Inicia sesión»; al iniciar
-                sesión (o cerrarla) los guards cambian y el router redirige solo. */}
-            <Stack.Protected guard={signedIn}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="artists/[id]" />
-              <Stack.Screen name="events/[id]" />
-              <Stack.Screen
-                name="users/[id]"
-                options={{
-                  headerShown: true,
-                  title: 'Perfil de usuario',
-                  headerBackButtonDisplayMode: 'minimal',
-                }}
-              />
-              <Stack.Screen name="artist/[id]/new-post" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Nuevo evento', presentation: 'modal' }} />
-              <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
-            </Stack.Protected>
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* Al dejar de ser accesibles (sesión iniciada o cuenta creada) se va a donde toca; sin sesión, a la bienvenida */}
+      <Stack.Protected guard={showAuth} redirectTo={showOnboarding ? '/onboarding' : '/'}>
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="access" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+      </Stack.Protected>
 
-            {/* Acceso: pantallas normales (no modales), solo sin sesión. La primera es la de entrada. */}
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="login" />
-              <Stack.Screen name="register" />
-              <Stack.Screen name="verify-email" />
-            </Stack.Protected>
-          </Stack>
-        </ToastProvider>
-      </FollowsProvider>
-    </AppProvider>
+      <Stack.Protected
+        guard={showOnboarding}
+        redirectTo={showVerify ? { pathname: '/verify-email', params: { email: signUpEmail ?? '' } } : '/'}
+      >
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
+
+      {/* Código de verificación del correo: tras el onboarding (cuenta recién creada) o desde el
+          login cuando la cuenta existe sin verificar. Al verificar entra la sesión y se pasa a la app. */}
+      <Stack.Protected guard={showVerify || showAuth} redirectTo="/">
+        <Stack.Screen name="verify-email" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={showApp} redirectTo="/welcome">
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="artists/[id]" />
+        <Stack.Screen name="events/[id]" />
+        <Stack.Screen
+          name="users/[id]"
+          options={{
+            headerShown: true,
+            title: 'Perfil de usuario',
+            headerBackButtonDisplayMode: 'minimal',
+          }}
+        />
+        {/* Requieren sesión (RLS): publicar, crear eventos y reseñar */}
+        <Stack.Screen name="artist/[id]/new-post" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Nuevo evento', presentation: 'modal' }} />
+        <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
@@ -9,15 +9,18 @@ import { AuthLayout } from '@/features/auth/components/AuthLayout';
 import { PillInput } from '@/features/auth/components/PillInput';
 import { getSignUpError, type SignUpError } from '@/features/auth/signup-errors';
 import { isValidEmail } from '@/features/auth/validate-email';
+import { useOnboarding } from '@/features/onboarding/OnboardingContext';
 import { colors } from '@/theme/colors';
 import { fonts, typography } from '@/theme/typography';
 
 const MIN_PASSWORD_LENGTH = 8;
 
-// Pantalla "Crear cuenta" (UT registro, diseño final «INICIO»). Se abre desde el enlace "Crear cuenta" del login.
-// Como en el diseño, tres campos: sin «Repetir contraseña».
+// Pantalla "Crear cuenta" (UT registro, diseño final «INICIO»). Se abre desde la pantalla de acceso
+// o desde el enlace "Crear cuenta" del login. Como en el diseño, tres campos: sin «Repetir contraseña».
+// Al crear la cuenta se pasa al onboarding (ciudad, géneros y tipo de usuario).
 export default function RegisterScreen() {
   const { showToast } = useToast();
+  const { beginSignUp, cancelSignUp, startOnboarding } = useOnboarding();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,25 +56,26 @@ export default function RegisterScreen() {
 
     setError(null);
     setLoading(true);
+    // Mientras se crea la cuenta, el layout mantiene esta pantalla aunque la sesión se inicie
+    // antes de que termine la petición (si no, se vería un instante la app).
+    beginSignUp();
     let hasSession: boolean;
     try {
       ({ hasSession } = await signUp({ username, email, password }));
     } catch (e) {
       // No se crea la cuenta; el formulario conserva lo escrito
+      cancelSignUp();
       setError(getSignUpError(e));
       setLoading(false);
       return;
     }
     setLoading(false);
 
-    if (hasSession) {
-      // PA Registro correcto: "¡Bienvenido/a, [usuario]!". Con la sesión iniciada, el router
-      // lleva solo a la pantalla de inicio
-      showToast(`¡Bienvenido/a, ${username.trim()}!`);
-    } else {
-      // "Confirm email" activado en Supabase: la sesión no se inicia hasta verificar el correo con el código
-      router.replace({ pathname: '/verify-email', params: { email: email.trim() } });
-    }
+    // PA Registro correcto: "¡Bienvenido/a, [usuario]!" y se pasa al onboarding.
+    // Con "Confirm email" activado en Supabase aún no hay sesión (hasSession es false):
+    // el onboarding se muestra igual y al terminar se pide el código del correo.
+    if (hasSession) showToast(`¡Bienvenido/a, ${username.trim()}!`);
+    startOnboarding(email.trim());
   };
 
   return (
