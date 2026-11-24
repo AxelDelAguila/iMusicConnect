@@ -1,18 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CtaButton } from '@/components/ui/CtaButton';
+import { PillButton } from '@/components/ui/PillButton';
+import { GENRES } from '@/features/genres/genres';
 import { toUserMessage } from '@/lib/errors';
+import { colors } from '@/theme/colors';
+import { typography } from '@/theme/typography';
 
 import { useCreateEvent } from '../api/create-event';
 import { useMyOrganizers } from '../api/get-my-organizers';
-import { GenrePicker } from '@/features/genres/components/GenrePicker';
-
 import { createEventSchema, DESCRIPTION_MAX, TITLE_MAX, type CreateEventInput } from '../schemas/create-event';
 import type { Organizer } from '../types/event';
 import { ArtistLineupField, type LineupArtist } from './artist-lineup-field';
 import { DateTimeField } from './date-time-field';
+import { Divider, FieldError, formStyles, PLACEHOLDER, Section } from './form-ui';
 import { OrganizerPicker } from './organizer-picker';
 import { VenueField } from './venue-field';
 
@@ -28,7 +33,10 @@ const tomorrowAt21 = () => {
   return d;
 };
 
+// Formulario «Nuevo evento» con el estilo de «CREAR PUBLICACIÓN» (secciones con divisores,
+// pastillas y botón claro al final).
 export function CreateEventForm({ userId, onSuccess }: Props) {
+  const insets = useSafeAreaInsets();
   const organizers = useMyOrganizers(userId);
   const createEvent = useCreateEvent();
   const busy = createEvent.isPending;
@@ -54,7 +62,6 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       ticketUrl: '',
       price: '',
       genre: null,
-      genreOther: '',
     },
   });
 
@@ -100,83 +107,129 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
 
   const onSubmit = handleSubmit((input) => createEvent.mutate(input, { onSuccess }));
 
-  if (!organizers.isLoading && !organizers.data?.length) {
+  if (organizers.isLoading) {
+    return <ActivityIndicator color={colors.ink} style={styles.loading} />;
+  }
+
+  if (!organizers.data?.length) {
     return (
-      <View style={styles.container}>
-        <OrganizerPicker organizers={organizers.data} isLoading={false} value={null} onChange={selectOrganizer} />
-      </View>
+      <Text style={[typography.bodyLarge, styles.empty]}>
+        No gestionas ningún artista ni sala (necesitas rol owner o admin).
+      </Text>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <OrganizerPicker
-        organizers={organizers.data}
-        isLoading={organizers.isLoading}
-        value={organizer}
-        onChange={selectOrganizer}
-        disabled={busy}
-      />
+    <ScrollView
+      contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + 24 }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Section label="¿Quién organiza?">
+        <OrganizerPicker organizers={organizers.data} value={organizer} onChange={selectOrganizer} disabled={busy} />
+      </Section>
+      <Divider />
 
-      <Controller
-        control={control}
-        name="title"
-        render={({ field }) => (
-          <TextInput style={styles.input} placeholder="Título del evento" maxLength={TITLE_MAX} editable={!busy}
-            value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} />
-        )}
-      />
-      {errors.title && <Text style={styles.error}>{errors.title.message}</Text>}
+      <Section label="Título" error={errors.title?.message}>
+        <Controller
+          control={control}
+          name="title"
+          render={({ field }) => (
+            <TextInput
+              style={[typography.bodyLarge, formStyles.input]}
+              placeholder="Pon el título del evento"
+              placeholderTextColor={PLACEHOLDER}
+              maxLength={TITLE_MAX}
+              editable={!busy}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
+        />
+      </Section>
+      <Divider />
 
-      <Controller
-        control={control}
-        name="description"
-        render={({ field }) => (
-          <TextInput style={[styles.input, styles.multiline]} placeholder="Descripción (opcional)" multiline
-            maxLength={DESCRIPTION_MAX} editable={!busy} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} />
-        )}
-      />
+      <Section label="Descripción (opcional)">
+        <Controller
+          control={control}
+          name="description"
+          render={({ field }) => (
+            <TextInput
+              style={[typography.bodyLarge, formStyles.input, formStyles.multiline]}
+              placeholder="Cuéntale a la gente de qué va"
+              placeholderTextColor={PLACEHOLDER}
+              multiline
+              maxLength={DESCRIPTION_MAX}
+              editable={!busy}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
+        />
+      </Section>
+      <Divider />
 
-      <Controller
-        control={control}
-        name="startsAt"
-        render={({ field }) => (
-          <DateTimeField label="Inicio" value={field.value} minimumDate={new Date()} disabled={busy}
-            onChange={(d) => d && field.onChange(d)} error={errors.startsAt?.message} />
-        )}
-      />
-      <Controller
-        control={control}
-        name="endsAt"
-        render={({ field }) => (
-          <DateTimeField label="Fin (opcional)" value={field.value} minimumDate={startsAt} clearable disabled={busy}
-            onChange={field.onChange} error={errors.endsAt?.message} />
-        )}
-      />
-
-      <Controller
-        control={control}
-        name="venueName"
-        render={({ field: nameField }) => (
+      <Section label="Fecha">
+        <View style={styles.dates}>
           <Controller
             control={control}
-            name="address"
-            render={({ field: addressField }) => (
-              <VenueField
-                fixedVenueName={organizer?.type === 'venue' ? organizer.name : undefined}
-                selected={venue}
-                onSelect={selectVenue}
-                venueName={nameField.value}
-                address={addressField.value}
-                onChangeVenueName={nameField.onChange}
-                onChangeAddress={addressField.onChange}
-                error={errors.address?.message ?? errors.venueId?.message}
+            name="startsAt"
+            render={({ field }) => (
+              <DateTimeField
+                label="Inicio"
+                value={field.value}
+                minimumDate={new Date()}
                 disabled={busy}
+                onChange={(d) => d && field.onChange(d)}
               />
             )}
           />
-        )}
-      />
+          <Controller
+            control={control}
+            name="endsAt"
+            render={({ field }) => (
+              <DateTimeField
+                label="Fin (opcional)"
+                value={field.value}
+                minimumDate={startsAt}
+                clearable
+                disabled={busy}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </View>
+        {errors.startsAt?.message ? <FieldError message={errors.startsAt.message} /> : null}
+        {errors.endsAt?.message ? <FieldError message={errors.endsAt.message} /> : null}
+      </Section>
+      <Divider />
+
+      <Section label="Lugar" error={errors.address?.message ?? errors.venueId?.message}>
+        <Controller
+          control={control}
+          name="venueName"
+          render={({ field: nameField }) => (
+            <Controller
+              control={control}
+              name="address"
+              render={({ field: addressField }) => (
+                <VenueField
+                  fixedVenueName={organizer?.type === 'venue' ? organizer.name : undefined}
+                  selected={venue}
+                  onSelect={selectVenue}
+                  venueName={nameField.value}
+                  address={addressField.value}
+                  onChangeVenueName={nameField.onChange}
+                  onChangeAddress={addressField.onChange}
+                  disabled={busy}
+                />
+              )}
+            />
+          )}
+        />
+      </Section>
+      <Divider />
 
       <ArtistLineupField
         main={main}
@@ -184,65 +237,88 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
         onChangeMain={selectMain}
         extras={extras}
         onChangeExtras={selectExtras}
-        error={errors.extraArtistIds?.message ?? errors.mainArtistId?.message}
+        mainError={errors.mainArtistId?.message}
+        extrasError={errors.extraArtistIds?.message}
         disabled={busy}
       />
+      <Divider />
 
-      <Controller
-        control={control}
-        name="ticketUrl"
-        render={({ field }) => (
-          <TextInput style={styles.input} placeholder="Enlace de entradas (opcional)" autoCapitalize="none"
-            keyboardType="url" editable={!busy} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} />
-        )}
+      <Section label="Género" error={errors.genre?.message}>
+        <Controller
+          control={control}
+          name="genre"
+          render={({ field }) => (
+            <View style={formStyles.chips}>
+              {GENRES.map((g) => (
+                <PillButton
+                  key={g.value}
+                  label={g.label}
+                  selected={field.value === g.value}
+                  onPress={() => !busy && field.onChange(g.value)}
+                />
+              ))}
+            </View>
+          )}
+        />
+      </Section>
+      <Divider />
+
+      <Section label="Precio" error={errors.price?.message}>
+        <Controller
+          control={control}
+          name="price"
+          render={({ field }) => (
+            <TextInput
+              style={[typography.bodyLarge, formStyles.input]}
+              placeholder="En €, 0 si es gratis"
+              placeholderTextColor={PLACEHOLDER}
+              keyboardType="decimal-pad"
+              editable={!busy}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
+        />
+      </Section>
+      <Divider />
+
+      <Section label="Enlace de entradas (opcional)" error={errors.ticketUrl?.message}>
+        <Controller
+          control={control}
+          name="ticketUrl"
+          render={({ field }) => (
+            <TextInput
+              style={[typography.bodyLarge, formStyles.input]}
+              placeholder="https://"
+              placeholderTextColor={PLACEHOLDER}
+              autoCapitalize="none"
+              keyboardType="url"
+              editable={!busy}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
+        />
+      </Section>
+      <Divider />
+
+      {createEvent.isError ? <FieldError message={toUserMessage(createEvent.error)} /> : null}
+      <CtaButton
+        label="Crear evento"
+        variant="light"
+        loading={busy}
+        disabled={!organizer}
+        onPress={() => void onSubmit()}
       />
-      {errors.ticketUrl && <Text style={styles.error}>{errors.ticketUrl.message}</Text>}
-
-      <Controller
-        control={control}
-        name="price"
-        render={({ field }) => (
-          <TextInput style={styles.input} placeholder="Precio en € (0 si es gratis)" keyboardType="decimal-pad"
-            editable={!busy} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} />
-        )}
-      />
-      {errors.price && <Text style={styles.error}>{errors.price.message}</Text>}
-
-      <Controller
-        control={control}
-        name="genre"
-        render={({ field }) => (
-          <Controller
-            control={control}
-            name="genreOther"
-            render={({ field: otherField }) => (
-              <GenrePicker
-                value={field.value}
-                onChange={(genre) => {
-                  field.onChange(genre);
-                  // Al cambiar de "Otro" a un género de la lista, lo escrito se descarta
-                  if (genre !== 'otro') otherField.onChange('');
-                }}
-                otherText={otherField.value}
-                onChangeOtherText={otherField.onChange}
-                error={errors.genre?.message}
-                otherError={errors.genreOther?.message}
-                disabled={busy}
-              />
-            )}
-          />
-        )}
-      />
-      {createEvent.isError && <Text style={styles.error}>{toUserMessage(createEvent.error)}</Text>}
-
-      {busy ? <ActivityIndicator /> : <Button title="Crear evento" onPress={() => onSubmit()} disabled={!organizer} />}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 14 },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12 },
-  multiline: { minHeight: 90, textAlignVertical: 'top' },
-  error: { color: '#c00' },
+  container: { paddingHorizontal: 16, gap: 24 },
+  dates: { gap: 12 },
+  loading: { marginTop: 32 },
+  empty: { paddingHorizontal: 16 },
 });

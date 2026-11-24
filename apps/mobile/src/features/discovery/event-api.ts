@@ -14,7 +14,7 @@ export interface EventInfo {
   artist_profile_id: string | null;
   venue_id: string | null;
   price: number | string | null; // numeric de Postgres; null en eventos antiguos sin precio
-  genres: string[] | null; // UT 976: p. ej. ["Rock"]; vacío en eventos anteriores
+  genres: string[] | null; // UT 976: p. ej. ["rock"]; vacío en eventos anteriores
 }
 
 export interface EventArtist {

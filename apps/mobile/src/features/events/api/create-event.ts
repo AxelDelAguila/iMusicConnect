@@ -2,8 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '@/lib/supabase';
 
-import { genreToSave } from '@/features/genres/genres';
-
 import { parsePrice, type CreateEventInput } from '../schemas/create-event';
 
 // Una sola llamada a la RPC create_event: evento + artistas extra en una transacción.
@@ -22,8 +20,9 @@ export async function createEvent(input: CreateEventInput): Promise<string> {
     p_ticket_url: input.ticketUrl || null,
     p_extra_artist_ids: input.extraArtistIds,
     p_price: parsePrice(input.price),
-    // UT 976: un solo género, como lista de un elemento (columna genres de events)
-    p_genres: input.genre ? [genreToSave(input.genre, input.genreOther)] : [],
+    // UT 976: un solo género, como lista de un elemento (columna genres de events).
+    // Se guarda el valor ('rock', 'hip-hop'…), que es lo que acepta events_genres_valid.
+    p_genres: input.genre ? [input.genre] : [],
   });
 
   if (error) throw error;

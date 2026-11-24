@@ -19,9 +19,6 @@ interface Props {
   onApply: (filters: MapFilters) => void;
 }
 
-// Los de la creación de eventos (UT 976) salvo «Otro», que es texto libre
-const GENRE_LABELS = GENRES.filter((genre) => genre.value !== 'otro').map((genre) => genre.label);
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
@@ -136,12 +133,12 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
 
         <Section title="Género musical">
           <View style={styles.chips}>
-            {GENRE_LABELS.map((genre) => (
+            {GENRES.map((genre) => (
               <PillButton
-                key={genre}
-                label={genre}
-                selected={draft.genres.includes(genre)}
-                onPress={() => toggleGenre(genre)}
+                key={genre.value}
+                label={genre.label}
+                selected={draft.genres.includes(genre.value)}
+                onPress={() => toggleGenre(genre.value)}
               />
             ))}
           </View>
