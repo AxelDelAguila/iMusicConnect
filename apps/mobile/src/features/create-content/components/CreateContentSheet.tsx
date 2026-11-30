@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { MyArtist } from '@/features/artists/api/get-my-artists';
+import type { PostAuthor } from '@/features/posts/types/post';
 import type { UserAccess } from '@/features/auth/hooks/use-user-role';
 import { colors } from '@/theme/colors';
 
@@ -14,25 +14,26 @@ interface Props {
 }
 
 // Selector del botón "+": crear publicación o evento según el rol.
-// Si gestiona varios artistas, primero elige con cuál publicar.
+// Si puede publicar en nombre de varios (artistas y/o salas), primero elige con quién.
 export function CreateContentSheet({ visible, access, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const [pickingArtist, setPickingArtist] = useState(false);
+  const [pickingAuthor, setPickingAuthor] = useState(false);
 
   function close() {
-    setPickingArtist(false);
+    setPickingAuthor(false);
     onClose();
   }
 
-  function goToNewPost(artist: MyArtist) {
+  function goToNewPost(author: PostAuthor) {
     close();
-    router.push({ pathname: '/artist/[id]/new-post', params: { id: artist.id } });
+    if (author.type === 'artist') router.push({ pathname: '/artist/[id]/new-post', params: { id: author.id } });
+    else router.push({ pathname: '/venue/[id]/new-post', params: { id: author.id } });
   }
 
   function handleCreatePost() {
-    const [first] = access.artists;
-    if (access.artists.length === 1 && first) goToNewPost(first);
-    else setPickingArtist(true);
+    const [first] = access.postAuthors;
+    if (access.postAuthors.length === 1 && first) goToNewPost(first);
+    else setPickingAuthor(true);
   }
 
   function handleCreateEvent() {
@@ -47,13 +48,18 @@ export function CreateContentSheet({ visible, access, onClose }: Props) {
       <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
         <View style={styles.handle} />
 
-        {pickingArtist ? (
+        {pickingAuthor ? (
           <>
-            <Text style={styles.title}>¿Con qué artista publicas?</Text>
-            {access.artists.map((artist) => (
-              <Option key={artist.id} label={artist.name} onPress={() => goToNewPost(artist)} />
+            {/* PA Elegir en nombre de quién publicar */}
+            <Text style={styles.title}>¿Con quién publicas?</Text>
+            {access.postAuthors.map((author) => (
+              <Option
+                key={`${author.type}-${author.id}`}
+                label={`${author.name} (${author.type === 'artist' ? 'artista' : 'sala'})`}
+                onPress={() => goToNewPost(author)}
+              />
             ))}
-            <Pressable style={styles.cancel} onPress={() => setPickingArtist(false)}>
+            <Pressable style={styles.cancel} onPress={() => setPickingAuthor(false)}>
               <Text style={styles.cancelText}>Volver</Text>
             </Pressable>
           </>
