@@ -13,14 +13,22 @@ interface Props {
   onClose: () => void;
 }
 
-// Selector del botón "+": crear publicación o evento según el rol.
-// Si gestiona varios artistas, primero elige con cuál publicar.
+type ArtistAction = 'post' | 'song';
+
+// Selector del botón "+": crear publicación, canción o evento según el rol.
 export function CreateContentSheet({ visible, access, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const [pickingArtist, setPickingArtist] = useState(false);
+  const [pickingArtist, setPickingArtist] = useState<ArtistAction | null>(null);
+
+  const songArtists = access.artists.filter(
+    (artist) => artist.role === 'owner' || artist.role === 'admin'
+  );
+
+  const eligibleArtists =
+    pickingArtist === 'song' ? songArtists : access.artists;
 
   function close() {
-    setPickingArtist(false);
+    setPickingArtist(null);
     onClose();
   }
 
@@ -29,10 +37,21 @@ export function CreateContentSheet({ visible, access, onClose }: Props) {
     router.push({ pathname: '/artist/[id]/new-post', params: { id: artist.id } });
   }
 
+  function goToNewSong(artist: MyArtist) {
+    close();
+    router.push({ pathname: '/artist/[id]/new-song', params: { id: artist.id } });
+  }
+
   function handleCreatePost() {
     const [first] = access.artists;
     if (access.artists.length === 1 && first) goToNewPost(first);
-    else setPickingArtist(true);
+    else setPickingArtist('post');
+  }
+
+  function handleCreateSong() {
+    const [first] = songArtists;
+    if (songArtists.length === 1 && first) goToNewSong(first);
+    else if (songArtists.length > 1) setPickingArtist('song');
   }
 
   function handleCreateEvent() {
@@ -50,10 +69,18 @@ export function CreateContentSheet({ visible, access, onClose }: Props) {
         {pickingArtist ? (
           <>
             <Text style={styles.title}>¿Con qué artista publicas?</Text>
-            {access.artists.map((artist) => (
-              <Option key={artist.id} label={artist.name} onPress={() => goToNewPost(artist)} />
+            {eligibleArtists.map((artist) => (
+              <Option
+                key={artist.id}
+                label={artist.name}
+                onPress={() =>
+                  pickingArtist === 'song'
+                    ? goToNewSong(artist)
+                    : goToNewPost(artist)
+                }
+              />
             ))}
-            <Pressable style={styles.cancel} onPress={() => setPickingArtist(false)}>
+            <Pressable style={styles.cancel} onPress={() => setPickingArtist(null)}>
               <Text style={styles.cancelText}>Volver</Text>
             </Pressable>
           </>
@@ -62,6 +89,9 @@ export function CreateContentSheet({ visible, access, onClose }: Props) {
             <Text style={styles.title}>Crear</Text>
             {access.canCreatePost ? (
               <Option label="Crear publicación" onPress={handleCreatePost} />
+            ) : null}
+            {access.canCreateSong ? (
+              <Option label="Publicar canción" onPress={handleCreateSong} />
             ) : null}
             {access.canCreateEvent ? (
               <Option label="Crear evento" onPress={handleCreateEvent} />
