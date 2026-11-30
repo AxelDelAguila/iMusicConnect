@@ -3,12 +3,11 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { GenrePicker } from '@/components/GenrePicker';
 import { toUserMessage } from '@/lib/errors';
 
 import { useCreateEvent } from '../api/create-event';
 import { useMyOrganizers } from '../api/get-my-organizers';
-import { GenrePicker } from '@/features/genres/components/GenrePicker';
-
 import { createEventSchema, DESCRIPTION_MAX, TITLE_MAX, type CreateEventInput } from '../schemas/create-event';
 import type { Organizer } from '../types/event';
 import { ArtistLineupField, type LineupArtist } from './artist-lineup-field';
@@ -51,10 +50,9 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       address: '',
       mainArtistId: null,
       extraArtistIds: [],
+      genres: [],
       ticketUrl: '',
       price: '',
-      genre: null,
-      genreOther: '',
     },
   });
 
@@ -190,6 +188,19 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
 
       <Controller
         control={control}
+        name="genres"
+        render={({ field }) => (
+          <GenrePicker
+            value={field.value}
+            onChange={field.onChange}
+            disabled={busy}
+            error={errors.genres?.message}
+          />
+        )}
+      />
+
+      <Controller
+        control={control}
         name="ticketUrl"
         render={({ field }) => (
           <TextInput style={styles.input} placeholder="Enlace de entradas (opcional)" autoCapitalize="none"
@@ -207,32 +218,6 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
         )}
       />
       {errors.price && <Text style={styles.error}>{errors.price.message}</Text>}
-
-      <Controller
-        control={control}
-        name="genre"
-        render={({ field }) => (
-          <Controller
-            control={control}
-            name="genreOther"
-            render={({ field: otherField }) => (
-              <GenrePicker
-                value={field.value}
-                onChange={(genre) => {
-                  field.onChange(genre);
-                  // Al cambiar de "Otro" a un género de la lista, lo escrito se descarta
-                  if (genre !== 'otro') otherField.onChange('');
-                }}
-                otherText={otherField.value}
-                onChangeOtherText={otherField.onChange}
-                error={errors.genre?.message}
-                otherError={errors.genreOther?.message}
-                disabled={busy}
-              />
-            )}
-          />
-        )}
-      />
       {createEvent.isError && <Text style={styles.error}>{toUserMessage(createEvent.error)}</Text>}
 
       {busy ? <ActivityIndicator /> : <Button title="Crear evento" onPress={() => onSubmit()} disabled={!organizer} />}
