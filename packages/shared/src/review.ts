@@ -80,14 +80,15 @@ export const MIN_VALID_REVIEWS_FOR_SUMMARY = 1;
 export type AIReviewSummaryErrorCode =
   | 'UNAUTHORIZED'         // token inválido o ausente
   | 'TARGET_NOT_FOUND'     // el evento/álbum/track no existe
-  | 'NO_REVIEWS'           // PA 1006: 0 reseñas -> la UI oculta el botón
+  | 'NO_REVIEWS'           // PA 1006: 0 reseñas -> la UI muestra el estado vacío
   | 'INSUFFICIENT_REVIEWS' // PA 1003: menos de MIN_VALID_REVIEWS_FOR_SUMMARY
+  | 'SUMMARY_NOT_FOUND'    // no hay aún resumen guardado para ese objetivo
   | 'AI_UNAVAILABLE';      // PA 1007: fallo del proveedor de IA
 
 /**
- * GET /api/review-summary/:targetType/:targetId/status
+ * GET /api/review-summary/status/:targetType/:targetId
  * El cliente lo consulta al montar la ficha para decidir si el botón
- * "Resumen de opiniones" se muestra, se deshabilita o se oculta.
+ * "Generar resumen con IA" se muestra o se deshabilita.
  */
 export interface AIReviewSummaryStatusDTO {
   targetType: ReviewTargetType;

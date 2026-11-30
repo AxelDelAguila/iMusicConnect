@@ -17,3 +17,27 @@ App móvil (React Native + Expo) + servidor Express + Supabase, en un monorepo n
 3. Arrancar: `npm run dev:server` y en otra terminal `npm run dev:mobile`
 
 **Importante:** Expo solo inyecta las variables `EXPO_PUBLIC_*` al arrancar. Si cambias el `.env` de `apps/mobile`, reinicia con `npx expo start --clear`. Si falta alguna variable, la app falla al arrancar con un mensaje de "Variables de entorno inválidas".
+
+## Overview de IA (resumen de opiniones)
+
+**No es una pantalla ni una pestaña propia.** Se accede desde la ficha de un evento:
+
+1. Abre un evento desde «Cerca de mí», desde el mapa («Saber más») o desde los conciertos de un artista.
+2. Baja hasta la sección **Reseñas**.
+3. En la tarjeta **«Resumen con IA de las opiniones»**, pulsa **«Generar resumen con IA»**. Si ya se generó, verás el texto y el botón **«Actualizar resumen»**.
+
+Necesitas sesión iniciada y al menos una reseña con comentario. Si el servidor no responde, la tarjeta muestra un error con **«Reintentar»** en lugar de desaparecer.
+
+Comprobación rápida si no sale:
+
+- `npm run dev:server` arrancado.
+- `EXPO_PUBLIC_SERVER_URL` en `apps/mobile/.env` con la **IP local del PC** (no `localhost` si pruebas en móvil físico) y Expo reiniciado con `npx expo start --clear`.
+- `apps/server/.env` con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_PROVIDER=nvidia`, `NVIDIA_API_KEY` y un `AI_MODEL` válido de NVIDIA NIM (por defecto `z-ai/glm-5.3-flash`).
+
+El resumen queda guardado en Supabase: al salir y volver a la ficha (o al reiniciar la app) se recupera con un GET, sin volver a llamar a la IA mientras no haya reseñas nuevas.
+
+Endpoints (todos requieren JWT):
+
+- `GET /api/review-summary/status/:targetType/:targetId` — conteo barato para decidir si el botón se muestra.
+- `GET /api/review-summary/:targetType/:targetId` — resumen guardado (404 si aún no existe).
+- `POST /api/review-summary/:targetType/:targetId` — genera o devuelve la caché vigente.

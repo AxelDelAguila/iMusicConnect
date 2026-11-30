@@ -1,24 +1,29 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ReviewTargetType } from '@imusicconnect/shared';
 import { generateReviewSummary } from './reviewSummaryApi';
+import { reviewSummaryQueryKey } from './useReviewSummary';
+import { reviewSummaryStatusQueryKey } from './useReviewSummaryStatus';
 
 /**
  * Generación/petición del resumen (POST). Al usuario lo lanzamos el botón
- * "Resumen de opiniones", con lo cual el estado "isPending" es el spinner.
- * La caché del server (PA 1008) ya evita coste de tokens al repedir.
+ * "Generar resumen con IA", con lo cual el estado "isPending" es el spinner.
+ * Al terminar guardamos el resultado en la query del resumen para que la
+ * tarjeta siga visible al navegar, y refrescamos el estado barato.
  */
-export const reviewSummaryQueryKey = (
-  targetType: ReviewTargetType,
-  targetId: string,
-) => ['review-summary', targetType, targetId] as const;
-
 export function useGenerateReviewSummary(
   targetType: ReviewTargetType,
   targetId: string,
 ) {
+  const client = useQueryClient();
   return useMutation({
     mutationKey: reviewSummaryQueryKey(targetType, targetId),
     mutationFn: () => generateReviewSummary(targetType, targetId),
     retry: 0, // por defecto las mutaciones ya no reintentan; aquí lo dejamos explícito
+    onSuccess: (summary) => {
+      client.setQueryData(reviewSummaryQueryKey(targetType, targetId), summary);
+      void client.invalidateQueries({
+        queryKey: reviewSummaryStatusQueryKey(targetType, targetId),
+      });
+    },
   });
 }

@@ -8,7 +8,9 @@
  *     < MINIMO           -> INSUFFICIENT_REVIEWS (PA 1003)
  *  4. Si hay caché VIGENTE (ninguna reseña nueva/modificada desde
  *     generated_at) se devuelve sin llamar a la IA       -> PA 1008 (coste)
- *  5. Genera, guarda (upsert) y devuelve
+ *  5. Genera y ACTUALIZA la fila existente (o la crea si no hay).
+ *     Así no se acumulan resúmenes duplicados aunque la constraint
+ *     UNIQUE no deduplique columnas NULL.
  */
 import sharedPkg, { type AIReviewSummary, type ReviewTargetType } from '@imusicconnect/shared';
 
@@ -16,7 +18,7 @@ import sharedPkg, { type AIReviewSummary, type ReviewTargetType } from '@imusicc
 // (detecion de exports de cjs-module-lexer), por eso se toma del import por defecto.
 const { MIN_VALID_REVIEWS_FOR_SUMMARY } = sharedPkg;
 import { AIError } from '../lib/errors.js';
-import { sbGet, sbUpsert } from '../lib/supabase.js';
+import { sbGet, sbUpsert, sbUpdate } from '../lib/supabase.js';
 import { generateSummaryFromReviews } from './aiProvider.js';
 import { moderateReviewText } from './moderation.js';
 
@@ -36,20 +38,53 @@ const REVIEW_FK: Record<ReviewTargetType, 'event_id' | 'album_id' | 'track_id'> 
 /** Cupo máximo de reseñas que descargamos para el prompt */
 const MAX_REVIEWS_FETCHED = 200;
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function assertValidTargetId(targetId: string): void {
+  if (!UUID_PATTERN.test(targetId)) {
+    throw new AIError('TARGET_NOT_FOUND', 404, 'Objetivo no encontrado');
+  }
+}
+
+/** Filtro común: el resumen más reciente ya listo de este objetivo. */
+function lastReadySummaryQuery(targetType: ReviewTargetType, targetId: string) {
+  return {
+    target_type: `eq.${targetType}`,
+    [REVIEW_FK[targetType]]: `eq.${targetId}`,
+    status: 'eq.ready',
+    select: 'id,summary,highlights,areas_for_improvement,review_count,generated_at,status',
+    order: 'generated_at.desc',
+    limit: '1',
+  };
+}
+
 interface ValidReview {
   updated_at: string;
   moderated: { verdict: 'ok' | 'redact'; text: string };
+}
+
+/**
+ * Resumen ya guardado (PA 1008). No llama a la IA: permite que la ficha
+ * recupere el resumen al volver a entrar o al reiniciar la app.
+ */
+export async function getStoredReviewSummary(
+  targetType: ReviewTargetType,
+  targetId: string,
+): Promise<AIReviewSummary | null> {
+  assertValidTargetId(targetId);
+  const [cached] = await sbGet<AIReviewDbRow>(
+    'ai_review_summaries',
+    lastReadySummaryQuery(targetType, targetId),
+  );
+  return cached ? toDTO(cached) : null;
 }
 
 export async function getReviewSummaryForTarget(
   targetType: ReviewTargetType,
   targetId: string,
 ): Promise<AIReviewSummary> {
-  const uuidPattern =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (!uuidPattern.test(targetId)) {
-    throw new AIError('TARGET_NOT_FOUND', 404, 'Objetivo no encontrado');
-  }
+  assertValidTargetId(targetId);
 
   // 1. El objetivo debe existir
   const targets = await sbGet<{ id: string }>(TARGET_TABLES[targetType], {
@@ -106,13 +141,12 @@ export async function getReviewSummaryForTarget(
   }
 
   // 4. Caché: ¿hay resumen previo y no hay reseñas nuevas desde entonces?
-  const [cached] = await sbGet<AIReviewDbRow>('ai_review_summaries', {
-    [REVIEW_FK[targetType]]: `eq.${targetId}`,
-    select: 'summary,highlights,areas_for_improvement,review_count,generated_at,status',
-    limit: '1',
-  });
+  const [cached] = await sbGet<AIReviewDbRow>(
+    'ai_review_summaries',
+    lastReadySummaryQuery(targetType, targetId),
+  );
 
-  if (cached && cached.status === 'ready') {
+  if (cached) {
     const isNewReviewSinceSummary =
       cached.review_count !== validReviews.length ||
       validReviews.some(
@@ -124,27 +158,32 @@ export async function getReviewSummaryForTarget(
     }
   }
 
-  // 5. Generar y guardar (upsert = un solo resumen por objetivo, PA 1008)
+  // 5. Generar y guardar. Si ya hay fila la actualizamos; si no, la creamos.
   const generated = await generateSummaryFromReviews({
     reviews: validReviews.map((review) => review.moderated.text),
   });
+  const values = {
+    summary: generated.summary,
+    highlights: generated.highlights,
+    areas_for_improvement: generated.areasForImprovement ?? [],
+    review_count: validReviews.length,
+    generated_at: new Date().toISOString(),
+    status: 'ready',
+  };
 
-  const [saved] = await sbUpsert<AIReviewDbRow>(
-    'ai_review_summaries',
-    [
-      {
-        [REVIEW_FK[targetType]]: targetId,
-        target_type: targetType,
-        summary: generated.summary,
-        highlights: generated.highlights,
-        areas_for_improvement: generated.areasForImprovement ?? [],
-        review_count: validReviews.length,
-        generated_at: new Date().toISOString(),
-        status: 'ready',
-      },
-    ],
-    REVIEW_FK_ORDER[targetType].join(','),
-  );
+  const [saved] = cached
+    ? await sbUpdate<AIReviewDbRow>('ai_review_summaries', cached.id, values)
+    : await sbUpsert<AIReviewDbRow>(
+        'ai_review_summaries',
+        [
+          {
+            [REVIEW_FK[targetType]]: targetId,
+            target_type: targetType,
+            ...values,
+          },
+        ],
+        'event_id,album_id,track_id',
+      );
 
   if (!saved) {
     throw new AIError('AI_UNAVAILABLE', 503, 'No se ha podido guardar el resumen');
@@ -160,6 +199,7 @@ export async function getReviewSummaryStatus(
   targetType: ReviewTargetType,
   targetId: string,
 ) {
+  assertValidTargetId(targetId);
   const validReviewCount = await countValidReviews(targetType, targetId);
   return {
     targetType,
@@ -187,14 +227,8 @@ async function countValidReviews(
     .length;
 }
 
-/** Columna PK del resumen en cada tipo, para la on_conflict del upsert */
-const REVIEW_FK_ORDER: Record<ReviewTargetType, ('event_id' | 'album_id' | 'track_id')[]> = {
-  event: ['event_id', 'album_id', 'track_id'],
-  album: ['event_id', 'album_id', 'track_id'],
-  track: ['event_id', 'album_id', 'track_id'],
-};
-
 interface AIReviewDbRow {
+  id: string;
   summary: string;
   highlights: string[] | string;
   areas_for_improvement: string[] | string | null;

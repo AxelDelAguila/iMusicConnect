@@ -73,6 +73,17 @@ export function getReviewSummaryStatus(
   );
 }
 
+/** Resumen ya guardado en el servidor (no dispara la IA). 404 = aún no existe. */
+export function getReviewSummary(
+  targetType: ReviewTargetType,
+  targetId: string,
+): Promise<AIReviewSummary> {
+  return request<AIReviewSummary>(
+    'GET',
+    `/api/review-summary/${targetType}/${targetId}`,
+  );
+}
+
 export function generateReviewSummary(
   targetType: ReviewTargetType,
   targetId: string,
