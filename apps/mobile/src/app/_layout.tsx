@@ -87,6 +87,7 @@ function RootNavigator() {
         />
         {/* Requieren sesión (RLS): publicar, crear eventos y reseñar */}
         <Stack.Screen name="artist/[id]/new-post" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="venue/[id]/new-post" options={{ presentation: 'modal' }} />
         <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Nuevo evento', presentation: 'modal' }} />
         <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
       </Stack.Protected>

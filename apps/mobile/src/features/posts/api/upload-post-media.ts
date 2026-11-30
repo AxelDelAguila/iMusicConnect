@@ -13,9 +13,10 @@ const EXT: Record<AllowedMime, string> = {
   'video/mp4': 'mp4',
 };
 
-// Ruta {artistId}/{uuid}.ext → la política de Storage valida el primer segmento.
-async function uploadOne(artistId: string, asset: MediaAsset): Promise<string> {
-  const path = `${artistId}/${randomUUID()}.${EXT[asset.mimeType]}`;
+// Ruta {authorId}/{uuid}.ext (id del artista o de la sala) → la política de Storage valida
+// el primer segmento.
+async function uploadOne(authorId: string, asset: MediaAsset): Promise<string> {
+  const path = `${authorId}/${randomUUID()}.${EXT[asset.mimeType]}`;
   const body = await (await fetch(asset.uri)).arrayBuffer();
 
   const { error } = await supabase.storage
@@ -33,8 +34,8 @@ export async function removePostMedia(paths: string[]): Promise<void> {
 }
 
 // Sube todo en paralelo; si alguno falla, borra los que sí se subieron.
-export async function uploadPostMedia(artistId: string, media: MediaAsset[]): Promise<string[]> {
-  const results = await Promise.allSettled(media.map((m) => uploadOne(artistId, m)));
+export async function uploadPostMedia(authorId: string, media: MediaAsset[]): Promise<string[]> {
+  const results = await Promise.allSettled(media.map((m) => uploadOne(authorId, m)));
 
   const uploaded = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');

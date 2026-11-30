@@ -16,7 +16,7 @@ export default function NewPostScreen() {
       <ScreenBackground>
         <SafeAreaView style={styles.flex} edges={['top']}>
           <ModalHeader title="Nueva publicación" onClose={() => router.back()} />
-          <CreatePostForm artistId={id} onSuccess={() => router.back()} />
+          <CreatePostForm author={{ type: 'artist', id }} onSuccess={() => router.back()} />
         </SafeAreaView>
       </ScreenBackground>
     </RequireAccess>
