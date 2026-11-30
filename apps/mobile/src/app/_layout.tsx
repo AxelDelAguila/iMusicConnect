@@ -7,6 +7,7 @@ import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/features/auth/api/use-session';
 import { FollowsProvider } from '@/features/follows/FollowsContext';
 import { OnboardingProvider, useOnboarding } from '@/features/onboarding/OnboardingContext';
+import { useFlushPendingOnboarding } from '@/features/onboarding/hooks/use-flush-pending-onboarding';
 import { AppProvider } from '@/providers/app-provider';
 import { fontAssets } from '@/theme/typography';
 
@@ -30,6 +31,8 @@ export default function RootLayout() {
 function RootNavigator() {
   const { session, isLoading } = useSession();
   const { phase, signUpEmail } = useOnboarding();
+  // Preferencias del onboarding pendientes de guardar (se rellenaron sin sesión)
+  useFlushPendingOnboarding(session?.user.email);
   // Rethink Sans (diseño final). Si falla la carga se sigue con la fuente del sistema.
   const [fontsLoaded, fontError] = useFonts(fontAssets);
 
