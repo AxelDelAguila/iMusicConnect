@@ -55,7 +55,6 @@ function RootNavigator() {
       {/* Al dejar de ser accesibles (sesión iniciada o cuenta creada) se va a donde toca; sin sesión, a la bienvenida */}
       <Stack.Protected guard={showAuth} redirectTo={showOnboarding ? '/onboarding' : '/'}>
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="access" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
       </Stack.Protected>
