@@ -6,6 +6,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { ArtistReview } from '@/features/discovery/artist-api';
 import { useArtistPosts } from '@/features/posts/api/get-artist-posts';
 import { PostCard } from '@/features/posts/components/PostCard';
+import { ArtistSongs } from '@/features/songs/components/ArtistSongs';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 
@@ -39,7 +40,14 @@ export function ArtistContentTabs({ artistId, artistName, artistAvatarUrl, revie
         <ArtistPosts artistId={artistId} artistName={artistName} artistAvatarUrl={artistAvatarUrl} />
       ) : null}
       {/* Las publicaciones aún no admiten audio: la pestaña queda preparada */}
-      {tab === 'audio' ? <Text style={typography.bodyLarge}>Este artista aún no ha subido audio.</Text> : null}
+      {tab === 'audio' ? (
+        <ArtistSongs
+          key={artistId}
+          artistId={artistId}
+          artistName={artistName}
+          artistAvatarUrl={artistAvatarUrl}
+        />
+      ) : null}
       {tab === 'reviews' ? <ArtistReviews reviews={reviews} /> : null}
     </View>
   );

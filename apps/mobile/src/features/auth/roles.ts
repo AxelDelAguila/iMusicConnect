@@ -15,22 +15,28 @@ export type Permissions = {
   role: UserRole;
   canCreatePost: boolean;
   canCreateEvent: boolean;
+  canCreateSong: boolean;
 };
 
 // Mismo criterio que el RLS de Supabase:
 // - posts_insert: miembro (owner, admin o member) del artista, o gestor (owner o admin) de la sala
 // - events_insert: can_manage_event() → owner o admin del artista o de la sala
-// Si es miembro de un artista y gestiona una sala, gana ARTISTA.
+// - tracks_write_admins: owner o admin del artista → puede publicar canciones
+
 export function permissionsFrom({ artists, organizers }: Memberships): Permissions {
   const canCreatePost = postAuthorsFrom({ artists, organizers }).length > 0;
   const canCreateEvent = organizers.length > 0;
+  const canCreateSong = artists.some(
+    (artist) => artist.role === 'owner' || artist.role === 'admin'
+  );
+
   const role: UserRole = canCreatePost
     ? 'ARTISTA'
     : organizers.some((o) => o.type === 'venue')
       ? 'SALA'
       : 'USUARIO';
 
-  return { role, canCreatePost, canCreateEvent };
+  return { role, canCreatePost, canCreateEvent, canCreateSong };
 }
 
 // En nombre de quién puede publicar: sus artistas y las salas que gestiona
@@ -43,6 +49,10 @@ export function postAuthorsFrom({ artists, organizers }: Memberships): PostAutho
   ];
 }
 
-export function canCreateContent({ canCreatePost, canCreateEvent }: Permissions): boolean {
-  return canCreatePost || canCreateEvent;
+export function canCreateContent({
+  canCreatePost,
+  canCreateEvent,
+  canCreateSong,
+}: Permissions): boolean {
+  return canCreatePost || canCreateEvent || canCreateSong;
 }
