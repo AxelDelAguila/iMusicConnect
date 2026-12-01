@@ -1,13 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type FieldErrors } from 'react-hook-form';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CtaButton } from '@/components/ui/CtaButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { GENRES } from '@/features/genres/genres';
-import { toUserMessage } from '@/lib/errors';
+import { errorDetail, toUserMessage } from '@/lib/errors';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 
@@ -105,7 +105,20 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
 
   const startsAt = watch('startsAt');
 
-  const onSubmit = handleSubmit((input) => createEvent.mutate(input, { onSuccess }));
+  // Errores de validación de campos que no tienen aviso propio (p. ej. organizador)
+  const [invalidSummary, setInvalidSummary] = useState<string[]>([]);
+
+  const onSubmit = handleSubmit(
+    (input) => {
+      setInvalidSummary([]);
+      createEvent.mutate(input, {
+        onSuccess,
+        onError: (error) => console.error('[create_event]', error),
+      });
+    },
+    (formErrors) => setInvalidSummary(collectMessages(formErrors)),
+  );
+  const submitError = createEvent.isError ? errorDetail(createEvent.error) : null;
 
   if (organizers.isLoading) {
     return <ActivityIndicator color={colors.ink} style={styles.loading} />;
@@ -304,7 +317,22 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       </Section>
       <Divider />
 
-      {createEvent.isError ? <FieldError message={toUserMessage(createEvent.error)} /> : null}
+      {invalidSummary.length > 0 ? (
+        <View style={styles.errorBox}>
+          <Text style={[typography.bodyMedium, styles.errorText]}>Revisa estos campos:</Text>
+          {invalidSummary.map((line) => (
+            <Text key={line} style={[typography.body, styles.errorText]}>
+              • {line}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+      {createEvent.isError ? (
+        <View style={styles.errorBox}>
+          <Text style={[typography.bodyMedium, styles.errorText]}>{toUserMessage(createEvent.error)}</Text>
+          {submitError ? <Text style={[typography.body, styles.errorText]} selectable>{submitError}</Text> : null}
+        </View>
+      ) : null}
       <CtaButton
         label="Crear evento"
         variant="light"
@@ -321,4 +349,41 @@ const styles = StyleSheet.create({
   dates: { gap: 12 },
   loading: { marginTop: 32 },
   empty: { paddingHorizontal: 16 },
+  errorBox: { gap: 4, padding: 12, borderRadius: 16, backgroundColor: 'rgba(255, 255, 255, 0.85)' },
+  errorText: { color: colors.danger },
 });
+
+// Nombre visible de cada campo del esquema, para el resumen de errores
+const FIELD_LABELS: Record<string, string> = {
+  organizer: 'Organizador',
+  title: 'Título',
+  description: 'Descripción',
+  startsAt: 'Inicio',
+  endsAt: 'Fin',
+  venueId: 'Lugar',
+  venueName: 'Nombre del lugar',
+  address: 'Lugar',
+  mainArtistId: 'Artista principal',
+  extraArtistIds: 'Artistas adicionales',
+  ticketUrl: 'Enlace de entradas',
+  price: 'Precio',
+  genre: 'Género',
+};
+
+// Recorre los errores de react-hook-form (también los anidados, p. ej. organizer.id)
+function collectMessages(formErrors: FieldErrors<CreateEventInput>): string[] {
+  const lines: string[] = [];
+  const visit = (node: unknown, field: string) => {
+    if (!node || typeof node !== 'object') return;
+    const message = (node as { message?: unknown }).message;
+    if (typeof message === 'string' && message) {
+      lines.push(`${FIELD_LABELS[field] ?? field}: ${message}`);
+      return;
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key !== 'ref') visit(child, field);
+    }
+  };
+  for (const [field, node] of Object.entries(formErrors)) visit(node, field);
+  return [...new Set(lines)];
+}
