@@ -36,8 +36,8 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [signUpEmail, setSignUpEmail] = useState<string | null>(null);
-  // TODO: las preferencias solo se guardan en memoria. Falta guardarlas en Supabase
-  // (ciudad, géneros y tipo de usuario) cuando se defina dónde.
+  // Lo elegido en el onboarding. En la cuenta lo guarda la pantalla de onboarding
+  // (features/onboarding/api/save-onboarding.ts); aquí solo queda una copia en memoria.
   const [preferences, setPreferences] = useState<OnboardingPreferences | null>(null);
 
   const beginSignUp = useCallback(() => setPhase('signingUp'), []);

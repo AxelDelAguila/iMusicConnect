@@ -4,10 +4,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ui/CtaButton';
 import { GradientSheet } from '@/components/ui/GradientSheet';
 import { PillButton } from '@/components/ui/PillButton';
-import { GENRES } from '@/features/genres/genres';
+import { MUSIC_GENRES, normalizeGenres } from '@/constants/music-genres';
 import { typography } from '@/theme/typography';
 
-import { DAY_PRESETS, RADIUS_OPTIONS_KM } from '../constants';
+import { ARTIST_TYPE_OPTIONS, DAY_PRESETS, RADIUS_OPTIONS_KM } from '../constants';
 import { activePreset, presetRange, startOfToday } from '../date-filter';
 import type { MapFilters } from '../types';
 import { DateField } from './DateField';
@@ -28,7 +28,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-// «pop-up filtros» del diseño: Distancia, Días (atajos + calendario) y Género musical.
+// «pop-up filtros» del diseño + tipo de artista y géneros de main.
 export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
   // Borrador: los cambios solo se aplican al pulsar «Confirmar».
   const [draft, setDraft] = useState<MapFilters>(filters);
@@ -49,7 +49,7 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
 
   function toggleGenre(genre: string) {
     const genres = draft.genres.includes(genre)
-      ? draft.genres.filter((g) => g !== genre)
+      ? draft.genres.filter((item) => item !== genre)
       : [...draft.genres, genre];
     setDraft({ ...draft, genres });
   }
@@ -63,7 +63,8 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
         <CtaButton
           label="Confirmar"
           onPress={() => {
-            onApply(draft);
+            // Normaliza los values antes de enviarlos a la RPC.
+            onApply({ ...draft, genres: normalizeGenres(draft.genres) });
             onClose();
           }}
         />
@@ -78,6 +79,19 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
                 label={`${km}km`}
                 selected={draft.radiusKm === km}
                 onPress={() => setDraft({ ...draft, radiusKm: km })}
+              />
+            ))}
+          </View>
+        </Section>
+
+        <Section title="Tipo de artista">
+          <View style={styles.chips}>
+            {ARTIST_TYPE_OPTIONS.map((option) => (
+              <PillButton
+                key={option.value}
+                label={option.label}
+                selected={draft.artistType === option.value}
+                onPress={() => setDraft({ ...draft, artistType: option.value })}
               />
             ))}
           </View>
@@ -131,9 +145,9 @@ export function FiltersModal({ visible, filters, onClose, onApply }: Props) {
           </View>
         </Section>
 
-        <Section title="Género musical">
+        <Section title="Géneros musicales">
           <View style={styles.chips}>
-            {GENRES.map((genre) => (
+            {MUSIC_GENRES.map((genre) => (
               <PillButton
                 key={genre.value}
                 label={genre.label}

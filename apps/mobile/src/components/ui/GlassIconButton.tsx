@@ -8,16 +8,24 @@ interface Props {
   icon: ReactNode;
   onPress: () => void;
   accessibilityLabel: string;
+  disabled?: boolean;
 }
 
 // «botón icono» del diseño: círculo translúcido y desenfocado sobre una foto (volver, etc.)
-export function GlassIconButton({ icon, onPress, accessibilityLabel }: Props) {
+export function GlassIconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  disabled = false,
+}: Props) {
   return (
     <Pressable
-      style={styles.button}
+      style={[styles.button, disabled && styles.disabled]}
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
       hitSlop={8}
     >
       <BlurView intensity={30} tint="light" style={StyleSheet.absoluteFill} />
@@ -40,5 +48,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
+  },
+  disabled: {
+    opacity: 0.5,
   },
 });

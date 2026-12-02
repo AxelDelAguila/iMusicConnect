@@ -11,7 +11,7 @@ import { ArtistGrid } from '@/features/artists/components/ArtistGrid';
 import { ProfileStatusMessage } from '@/features/artists/components/ProfileStatusMessage';
 import { EVENT_PLACEHOLDER, formatEventWhen, formatPrice, isWebUrl } from '@/features/discovery/event-format';
 import { useEventDetail } from '@/features/discovery/hooks/useEventDetail';
-import { genreLabel } from '@/features/genres/genres';
+import { genreLabel } from '@/constants/music-genres';
 import { EventReviews } from '@/features/reviews/components/EventReviews';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';

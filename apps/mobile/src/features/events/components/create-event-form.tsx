@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CtaButton } from '@/components/ui/CtaButton';
 import { PillButton } from '@/components/ui/PillButton';
-import { GENRES } from '@/features/genres/genres';
+import { MAX_GENRES, MUSIC_GENRES } from '@/constants/music-genres';
 import { errorDetail, toUserMessage } from '@/lib/errors';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
@@ -59,9 +59,9 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       address: '',
       mainArtistId: null,
       extraArtistIds: [],
+      genres: [],
       ticketUrl: '',
       price: '',
-      genre: null,
     },
   });
 
@@ -256,22 +256,29 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       />
       <Divider />
 
-      <Section label="Género" error={errors.genre?.message}>
+      <Section label={`Géneros (opcional, máximo ${MAX_GENRES})`} error={errors.genres?.message}>
         <Controller
           control={control}
-          name="genre"
-          render={({ field }) => (
-            <View style={formStyles.chips}>
-              {GENRES.map((g) => (
-                <PillButton
-                  key={g.value}
-                  label={g.label}
-                  selected={field.value === g.value}
-                  onPress={() => !busy && field.onChange(g.value)}
-                />
-              ))}
-            </View>
-          )}
+          name="genres"
+          render={({ field }) => {
+            const toggle = (genre: (typeof MUSIC_GENRES)[number]['value']) => {
+              if (busy) return;
+              if (field.value.includes(genre)) field.onChange(field.value.filter((g) => g !== genre));
+              else if (field.value.length < MAX_GENRES) field.onChange([...field.value, genre]);
+            };
+            return (
+              <View style={formStyles.chips}>
+                {MUSIC_GENRES.map((g) => (
+                  <PillButton
+                    key={g.value}
+                    label={g.label}
+                    selected={field.value.includes(g.value)}
+                    onPress={() => toggle(g.value)}
+                  />
+                ))}
+              </View>
+            );
+          }}
         />
       </Section>
       <Divider />
@@ -367,7 +374,7 @@ const FIELD_LABELS: Record<string, string> = {
   extraArtistIds: 'Artistas adicionales',
   ticketUrl: 'Enlace de entradas',
   price: 'Precio',
-  genre: 'Género',
+  genres: 'Géneros',
 };
 
 // Recorre los errores de react-hook-form (también los anidados, p. ej. organizer.id)

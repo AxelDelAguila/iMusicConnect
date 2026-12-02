@@ -1,3 +1,5 @@
+import type { EventStatus } from '@/features/events/types/event';
+
 import { supabase } from '../../lib/supabase';
 import type { ArtistType } from './types';
 
@@ -13,8 +15,9 @@ export interface EventInfo {
   ticket_url: string | null;
   artist_profile_id: string | null;
   venue_id: string | null;
+  status: EventStatus;
+  genres: string[];
   price: number | string | null; // numeric de Postgres; null en eventos antiguos sin precio
-  genres: string[] | null; // UT 976: p. ej. ["rock"]; vacío en eventos anteriores
 }
 
 export interface EventArtist {
@@ -46,7 +49,7 @@ export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
     supabase
       .from('events')
       .select(
-        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id,price,genres',
+        'id,title,description,venue_name,address,picture_url,starts_at,ends_at,ticket_url,artist_profile_id,venue_id,status,genres,price',
       )
       .eq('id', eventId)
       .maybeSingle(),
@@ -60,7 +63,9 @@ export async function fetchEventDetail(eventId: string): Promise<EventDetail> {
   if (!eventRes.data) throw new EventNotFoundError();
   if (guestsRes.error) throw guestsRes.error;
 
-  const event = eventRes.data as EventInfo;
+  // Los eventos antiguos pueden tener genres = null; la UI siempre trabaja con un array.
+  const raw = eventRes.data as Omit<EventInfo, 'genres'> & { genres?: string[] | null };
+  const event: EventInfo = { ...raw, genres: raw.genres ?? [] };
 
   // Primero quien organiza el evento y después los invitados, por orden de cartel.
   const artistIds = [

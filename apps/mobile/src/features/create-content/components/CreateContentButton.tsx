@@ -21,7 +21,7 @@ export function CreateContentButton({ access }: Props) {
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel="Crear publicación o evento"
+        accessibilityLabel="Crear contenido"
       >
         <PlusIcon color={colors.white} />
       </Pressable>

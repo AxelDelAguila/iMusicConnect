@@ -20,9 +20,7 @@ export async function createEvent(input: CreateEventInput): Promise<string> {
     p_ticket_url: input.ticketUrl || null,
     p_extra_artist_ids: input.extraArtistIds,
     p_price: parsePrice(input.price),
-    // UT 976: un solo género, como lista de un elemento (columna genres de events).
-    // Se guarda el valor ('rock', 'hip-hop'…), que es lo que acepta events_genres_valid.
-    p_genres: input.genre ? [input.genre] : [],
+    p_genres: input.genres,
   });
 
   if (error) throw error;

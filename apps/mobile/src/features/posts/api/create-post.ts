@@ -3,10 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 
 import type { CreatePostInput } from '../schemas/create-post';
-import type { Post } from '../types/post';
+import type { Post, PostAuthor } from '../types/post';
 import { removePostMedia, uploadPostMedia } from './upload-post-media';
 
-export type CreatePostParams = { artistId: string; input: CreatePostInput };
+export type CreatePostParams = { author: Pick<PostAuthor, 'type' | 'id'>; input: CreatePostInput };
 
 // Título y mensaje en un solo texto: el título es la primera línea (ver splitPostBody)
 function toPostBody({ title, body }: CreatePostInput): string | null {
@@ -16,13 +16,16 @@ function toPostBody({ title, body }: CreatePostInput): string | null {
 
 // 1) sube media  2) inserta post  → si 2 falla, limpia lo subido en 1.
 // author_user_id lo rellena la DB (default auth.uid()) y el RLS lo verifica.
-export async function createPost({ artistId, input }: CreatePostParams): Promise<Post> {
-  const paths = await uploadPostMedia(artistId, input.media);
+export async function createPost({ author, input }: CreatePostParams): Promise<Post> {
+  // Las imágenes van en la carpeta del autor (id del artista o de la sala)
+  const paths = await uploadPostMedia(author.id, input.media);
 
   const { data, error } = await supabase
     .from('posts')
     .insert({
-      artist_profile_id: artistId,
+      // Un solo autor: el artista o la sala
+      artist_profile_id: author.type === 'artist' ? author.id : null,
+      venue_id: author.type === 'venue' ? author.id : null,
       body: toPostBody(input),
       media_paths: paths,
       event_id: input.eventId,
@@ -44,7 +47,7 @@ export function useCreatePost() {
 
   return useMutation({
     mutationFn: createPost,
-    onSuccess: (_post, { artistId }) =>
-      queryClient.invalidateQueries({ queryKey: postsQueryKey(artistId) }),
+    // Recarga todas las listas de publicaciones (perfil del artista y Conocer → «Para ti»)
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['posts'] }),
   });
 }

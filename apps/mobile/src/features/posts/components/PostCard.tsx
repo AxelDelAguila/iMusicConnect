@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
@@ -61,6 +62,17 @@ export function PostCard({ post, artistName, artistAvatarUrl, onPressAuthor }: P
         <Image source={{ uri: photos[0] }} style={styles.singlePhoto} resizeMode="cover" />
       ) : null}
       {photos.length > 1 ? <PhotoCarousel photos={photos} /> : null}
+
+      {/* Publicación vinculada a un evento: enlace a su página */}
+      {post.event_id ? (
+        <Pressable
+          style={styles.eventLink}
+          onPress={() => router.push({ pathname: '/events/[id]', params: { id: post.event_id! } })}
+          accessibilityRole="link"
+        >
+          <Text style={[typography.bodyMedium, styles.eventLinkText]}>Ver evento ›</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -137,4 +149,6 @@ const styles = StyleSheet.create({
     top: PHOTO_HEIGHT / 2 - 18,
   },
   flip: { transform: [{ scaleX: -1 }] },
+  eventLink: { paddingHorizontal: 16, paddingTop: 12 },
+  eventLinkText: { textDecorationLine: 'underline' },
 });

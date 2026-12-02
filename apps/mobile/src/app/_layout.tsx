@@ -7,6 +7,7 @@ import { ToastProvider } from '@/components/ToastProvider';
 import { useSession } from '@/features/auth/api/use-session';
 import { FollowsProvider } from '@/features/follows/FollowsContext';
 import { OnboardingProvider, useOnboarding } from '@/features/onboarding/OnboardingContext';
+import { useFlushPendingOnboarding } from '@/features/onboarding/hooks/use-flush-pending-onboarding';
 import { AppProvider } from '@/providers/app-provider';
 import { fontAssets } from '@/theme/typography';
 
@@ -30,6 +31,8 @@ export default function RootLayout() {
 function RootNavigator() {
   const { session, isLoading } = useSession();
   const { phase, signUpEmail } = useOnboarding();
+  // Preferencias del onboarding pendientes de guardar (se rellenaron sin sesión)
+  useFlushPendingOnboarding(session?.user.email);
   // Rethink Sans (diseño final). Si falla la carga se sigue con la fuente del sistema.
   const [fontsLoaded, fontError] = useFonts(fontAssets);
 
@@ -84,8 +87,15 @@ function RootNavigator() {
             headerBackButtonDisplayMode: 'minimal',
           }}
         />
-        {/* Requieren sesión (RLS): publicar, crear eventos y reseñar */}
+        {/* Requieren sesión (RLS): publicar, editar géneros, crear eventos y reseñar */}
         <Stack.Screen name="artist/[id]/new-post" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="artist/[id]/new-song" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="artist/[id]/edit"
+          options={{ headerShown: true, title: 'Editar géneros', presentation: 'modal' }}
+        />
+        <Stack.Screen name="venue/[id]/new-post" options={{ presentation: 'modal' }} />
+        {/* Sin cabecera nativa: la pantalla dibuja la suya (diseño final) */}
         <Stack.Screen name="events/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
       </Stack.Protected>
