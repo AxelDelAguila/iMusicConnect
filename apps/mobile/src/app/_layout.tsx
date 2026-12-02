@@ -58,7 +58,6 @@ function RootNavigator() {
       {/* Al dejar de ser accesibles (sesión iniciada o cuenta creada) se va a donde toca; sin sesión, a la bienvenida */}
       <Stack.Protected guard={showAuth} redirectTo={showOnboarding ? '/onboarding' : '/'}>
         <Stack.Screen name="welcome" />
-        <Stack.Screen name="access" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
       </Stack.Protected>
@@ -96,7 +95,8 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Editar géneros', presentation: 'modal' }}
         />
         <Stack.Screen name="venue/[id]/new-post" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="events/new" options={{ headerShown: true, title: 'Nuevo evento', presentation: 'modal' }} />
+        {/* Sin cabecera nativa: la pantalla dibuja la suya (diseño final) */}
+        <Stack.Screen name="events/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>

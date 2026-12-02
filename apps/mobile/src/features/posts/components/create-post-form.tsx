@@ -8,7 +8,7 @@ import { LinkIcon, MusicNoteIcon } from '@/components/icons/FormIcons';
 import { BackIcon } from '@/components/icons/UiIcons';
 import { CtaButton } from '@/components/ui/CtaButton';
 import { PillButton } from '@/components/ui/PillButton';
-import { toUserMessage } from '@/lib/errors';
+import { errorDetail, toUserMessage } from '@/lib/errors';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 
@@ -133,7 +133,11 @@ export function CreatePostForm({ author, onSuccess }: Props) {
         </>
       ) : null}
 
-      {createPost.isError ? <Text style={typography.body}>{toUserMessage(createPost.error)}</Text> : null}
+      {createPost.isError ? (
+        <Text style={[typography.body, styles.error]} selectable>
+          {[toUserMessage(createPost.error), errorDetail(createPost.error)].filter(Boolean).join(' — ')}
+        </Text>
+      ) : null}
       <CtaButton label="Publicar" variant="light" loading={busy} onPress={() => void onSubmit()} />
     </ScrollView>
   );
