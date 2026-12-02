@@ -1,6 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LinkIcon } from '@/components/icons/FormIcons';
+import { TrashIcon } from '@/components/icons/UiIcons';
 import { PillButton } from '@/components/ui/PillButton';
 import { getInitials } from '@/features/artists/components/ArtistProfileHeader';
 import { formatTimeAgo } from '@/features/posts/format';
@@ -17,6 +18,8 @@ interface Props {
   isLoading: boolean;
   onTogglePlayback: () => void;
   onOpenSpotify: () => void;
+  // Solo en el perfil propio: muestra la papelera para borrar el fragmento
+  onDelete?: () => void;
 }
 
 export function SongCard({
@@ -27,6 +30,7 @@ export function SongCard({
   isLoading,
   onTogglePlayback,
   onOpenSpotify,
+  onDelete,
 }: Props) {
   return (
     <View style={styles.card}>
@@ -54,6 +58,17 @@ export function SongCard({
         <Text style={[typography.body, styles.muted]}>
           {formatTimeAgo(song.created_at)}
         </Text>
+
+        {onDelete ? (
+          <Pressable
+            onPress={onDelete}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Borrar fragmento"
+          >
+            <TrashIcon />
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.content}>

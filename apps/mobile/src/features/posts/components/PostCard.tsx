@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
-import { BackIcon } from '@/components/icons/UiIcons';
+import { BackIcon, TrashIcon } from '@/components/icons/UiIcons';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { getInitials } from '@/features/artists/components/ArtistProfileHeader';
 import { colors } from '@/theme/colors';
@@ -18,6 +18,8 @@ interface Props {
   artistAvatarUrl: string | null;
   // En el feed, tocar el autor abre su perfil (en el propio perfil no hace falta)
   onPressAuthor?: () => void;
+  // Solo en el perfil propio: muestra la papelera para borrar la publicación
+  onDelete?: () => void;
 }
 
 const PHOTO_HEIGHT = 216;
@@ -25,31 +27,38 @@ const CAROUSEL_PHOTO_WIDTH = 290;
 const CAROUSEL_GAP = 16;
 
 // «publicacion Foto» / «publicacion Fotos» del diseño: autor, texto y fotos.
-export function PostCard({ post, artistName, artistAvatarUrl, onPressAuthor }: Props) {
+export function PostCard({ post, artistName, artistAvatarUrl, onPressAuthor, onDelete }: Props) {
   const { title, text } = splitPostBody(post.body);
   const photos = post.media_paths.filter(isImagePath).map(getPostMediaUrl);
 
   return (
     <View style={styles.card}>
-      <Pressable
-        style={styles.author}
-        onPress={onPressAuthor}
-        disabled={!onPressAuthor}
-        accessibilityRole={onPressAuthor ? 'link' : undefined}
-        accessibilityLabel={onPressAuthor ? `Ver perfil de ${artistName}` : undefined}
-      >
-        {artistAvatarUrl ? (
-          <Image source={{ uri: artistAvatarUrl }} style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Text style={styles.initials}>{getInitials(artistName)}</Text>
-          </View>
-        )}
-        <Text style={[typography.bodyMedium, styles.flex]} numberOfLines={1}>
-          {artistName}
-        </Text>
-        <Text style={[typography.body, styles.muted]}>{formatTimeAgo(post.created_at)}</Text>
-      </Pressable>
+      <View style={styles.header}>
+        <Pressable
+          style={[styles.author, styles.flex]}
+          onPress={onPressAuthor}
+          disabled={!onPressAuthor}
+          accessibilityRole={onPressAuthor ? 'link' : undefined}
+          accessibilityLabel={onPressAuthor ? `Ver perfil de ${artistName}` : undefined}
+        >
+          {artistAvatarUrl ? (
+            <Image source={{ uri: artistAvatarUrl }} style={styles.avatar} />
+          ) : (
+            <View style={[styles.avatar, styles.avatarPlaceholder]}>
+              <Text style={styles.initials}>{getInitials(artistName)}</Text>
+            </View>
+          )}
+          <Text style={[typography.bodyMedium, styles.flex]} numberOfLines={1}>
+            {artistName}
+          </Text>
+          <Text style={[typography.body, styles.muted]}>{formatTimeAgo(post.created_at)}</Text>
+        </Pressable>
+        {onDelete ? (
+          <Pressable onPress={onDelete} hitSlop={8} accessibilityRole="button" accessibilityLabel="Borrar publicación">
+            <TrashIcon />
+          </Pressable>
+        ) : null}
+      </View>
 
       {title || text ? (
         <View style={styles.texts}>
@@ -120,11 +129,16 @@ function PhotoCarousel({ photos }: { photos: string[] }) {
 const styles = StyleSheet.create({
   card: { borderRadius: 20, overflow: 'hidden' },
   flex: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+  },
   author: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
   },
   avatar: { width: 32, height: 32, borderRadius: 16 },
   avatarPlaceholder: {

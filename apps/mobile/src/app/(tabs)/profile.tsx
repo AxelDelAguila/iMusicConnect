@@ -91,7 +91,7 @@ function OwnArtistProfile({ artistId }: { artistId: string }) {
       </SafeAreaView>
     );
   }
-  return <ArtistProfileContent artistId={artistId} detail={detail} />;
+  return <ArtistProfileContent artistId={artistId} detail={detail} canDeleteContent />;
 }
 
 function SignOutButton() {

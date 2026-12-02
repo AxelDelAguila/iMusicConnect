@@ -1,5 +1,8 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme/colors';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { CtaButton } from '@/components/ui/CtaButton';
+import { GradientSheet } from '@/components/ui/GradientSheet';
+import { typography } from '@/theme/typography';
 
 interface ConfirmSheetProps {
   visible: boolean;
@@ -11,7 +14,9 @@ interface ConfirmSheetProps {
   onCancel: () => void;
 }
 
-// Panel que sube desde abajo para confirmar una acción
+// Ventana emergente inferior para confirmar una acción, con el mismo estilo que el resto
+// de ventanas del diseño (degradado, título de ventana y «boton cta»):
+// la acción en pastilla negra y la salida en pastilla blanca. Cerrar o tocar fuera = cancelar.
 export function ConfirmSheet({
   visible,
   title,
@@ -22,76 +27,22 @@ export function ConfirmSheet({
   onCancel,
 }: ConfirmSheetProps) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
-      {/* Fondo oscurecido: pulsarlo equivale a cancelar */}
-      <Pressable style={styles.backdrop} onPress={onCancel} accessibilityLabel={cancelLabel} />
-
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{message}</Text>
-
-        <Pressable style={styles.confirmButton} onPress={onConfirm}>
-          <Text style={styles.confirmButtonText}>{confirmLabel}</Text>
-        </Pressable>
-        <Pressable style={styles.cancelButton} onPress={onCancel}>
-          <Text style={styles.cancelButtonText}>{cancelLabel}</Text>
-        </Pressable>
-      </View>
-    </Modal>
+    <GradientSheet
+      visible={visible}
+      title={title}
+      onClose={onCancel}
+      footer={
+        <View style={styles.actions}>
+          <CtaButton label={confirmLabel} onPress={onConfirm} />
+          <CtaButton label={cancelLabel} variant="light" onPress={onCancel} />
+        </View>
+      }
+    >
+      <Text style={typography.bodyLarge}>{message}</Text>
+    </GradientSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 34, // Espacio para la barra de inicio del iPhone
-    gap: 8,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border,
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  message: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginBottom: 8,
-  },
-  confirmButton: {
-    backgroundColor: colors.accent,
-    borderRadius: 10,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  confirmButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  cancelButton: {
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.accent,
-  },
+  actions: { gap: 8 },
 });

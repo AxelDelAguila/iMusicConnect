@@ -13,11 +13,20 @@ interface Props {
   onBack?: () => void;
   isFollowing?: boolean;
   onToggleFollow?: () => void;
+  // Solo en el perfil propio: permite borrar publicaciones y fragmentos
+  canDeleteContent?: boolean;
 }
 
 // Contenido del perfil de artista (diseño «PERFIL ARTISTA»): cabecera, conciertos y publicaciones.
 // Lo usan el perfil público (/artists/<id>) y el perfil propio de un ARTISTA (pestaña Perfil).
-export function ArtistProfileContent({ artistId, detail, onBack, isFollowing, onToggleFollow }: Props) {
+export function ArtistProfileContent({
+  artistId,
+  detail,
+  onBack,
+  isFollowing,
+  onToggleFollow,
+  canDeleteContent = false,
+}: Props) {
   return (
     <>
       {/* El número de seguidores no se muestra por ahora (PA Privacidad: "si procede") */}
@@ -37,6 +46,7 @@ export function ArtistProfileContent({ artistId, detail, onBack, isFollowing, on
           artistName={detail.profile.name}
           artistAvatarUrl={detail.profile.avatar_url}
           reviews={detail.reviews}
+          canDelete={canDeleteContent}
         />
       </View>
     </>
