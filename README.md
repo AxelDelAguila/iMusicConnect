@@ -12,7 +12,7 @@ App móvil (React Native + Expo) + servidor Express + Supabase, en un monorepo n
 
 1. Instalar dependencias en la raíz: `npm install`
 2. Copiar los `.env.example` a `.env`:
-   - `apps/mobile/.env` (supabase URL/anon key, y `EXPO_PUBLIC_SERVER_URL` con la **IP local del PC**, nunca `localhost`, si pruebas en móvil físico)
+   - `apps/mobile/.env` (supabase URL/anon key; `EXPO_PUBLIC_SERVER_URL` es **opcional**: si falta o apunta a `localhost`, la app usa la IP de Expo/Metro para llegar al server en móvil físico)
    - `apps/server/.env` (puerto, supabase URL y service role key; y si `AI_PROVIDER=nvidia`, su API key)
 3. Arrancar: `npm run dev:server` y en otra terminal `npm run dev:mobile`
 
@@ -31,7 +31,7 @@ Necesitas sesión iniciada y al menos una reseña con comentario. Si el servidor
 Comprobación rápida si no sale:
 
 - `npm run dev:server` arrancado.
-- `EXPO_PUBLIC_SERVER_URL` en `apps/mobile/.env` con la **IP local del PC** (no `localhost` si pruebas en móvil físico) y Expo reiniciado con `npx expo start --clear`.
+- `EXPO_PUBLIC_SERVER_URL` en `apps/mobile/.env`: si lo defines, usa la **IP local del PC** (no `localhost` en móvil físico); si falta o es `localhost`, la app toma la IP de Metro automáticamente. Reinicia con `npx expo start --clear`.
 - `apps/server/.env` con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_PROVIDER=nvidia`, `NVIDIA_API_KEY` y un `AI_MODEL` válido de NVIDIA NIM (por defecto `z-ai/glm-5.3-flash`).
 
 El resumen queda guardado en Supabase: al salir y volver a la ficha (o al reiniciar la app) se recupera con un GET, sin volver a llamar a la IA mientras no haya reseñas nuevas.
