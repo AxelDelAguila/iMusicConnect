@@ -87,16 +87,13 @@ function RootNavigator() {
             headerBackButtonDisplayMode: 'minimal',
           }}
         />
-        {/* Requieren sesión (RLS): publicar, editar géneros, crear eventos y reseñar */}
+        {/* Requieren sesión (RLS): publicar, crear eventos, editar perfil y reseñar */}
         <Stack.Screen name="artist/[id]/new-post" options={{ presentation: 'modal' }} />
         <Stack.Screen name="artist/[id]/new-song" options={{ presentation: 'modal' }} />
-        <Stack.Screen
-          name="artist/[id]/edit"
-          options={{ headerShown: true, title: 'Editar géneros', presentation: 'modal' }}
-        />
         <Stack.Screen name="venue/[id]/new-post" options={{ presentation: 'modal' }} />
         {/* Sin cabecera nativa: la pantalla dibuja la suya (diseño final) */}
         <Stack.Screen name="events/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="profile/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>

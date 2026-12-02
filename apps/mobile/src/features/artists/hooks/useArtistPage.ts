@@ -48,5 +48,13 @@ export function useArtistPage(artistId: string | undefined) {
   // Botón "Reintentar"
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { detail, status, retry };
+  // Recarga en segundo plano (p. ej. al volver de «Editar perfil»), sin pasar por 'loading'
+  const refresh = useCallback(() => {
+    if (!artistId) return;
+    fetchArtistDetail(artistId)
+      .then(setDetail)
+      .catch(() => undefined);
+  }, [artistId]);
+
+  return { detail, status, retry, refresh };
 }

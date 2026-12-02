@@ -168,3 +168,13 @@ export function TrashIcon({ color = colors.ink, size = 20 }: IconProps) {
     </Svg>
   );
 }
+
+// Lápiz: editar el perfil propio
+export function PencilIcon({ color = colors.ink, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 20H8L18.5 9.5C19.3284 8.67157 19.3284 7.32843 18.5 6.5L17.5 5.5C16.6716 4.67157 15.3284 4.67157 14.5 5.5L4 16V20Z" stroke={color} {...stroke} />
+      <Path d="M13 7L17 11" stroke={color} {...stroke} />
+    </Svg>
+  );
+}

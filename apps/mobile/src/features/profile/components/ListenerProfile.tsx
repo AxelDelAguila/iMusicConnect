@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
+import { PencilIcon } from '@/components/icons/UiIcons';
+import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { getInitials } from '@/features/artists/components/ArtistProfileHeader';
 import { useFollowedArtists } from '@/features/follows/api/get-followed-artists';
@@ -15,13 +17,15 @@ import { ProfileField } from './ProfileField';
 interface Props {
   profile: MyProfile | undefined;
   email: string | undefined;
+  // Lápiz arriba a la derecha: abre «Editar perfil»
+  onEdit?: () => void;
 }
 
 const AVATAR_SIZE = 140;
 
 // «PERFIL USUARIO OYENTE» del diseño: foto, nombre, correo, ubicación y artistas que sigues.
-// Sin «Gustos musicales» (aún no se guardan) ni el lápiz de editar (pantalla fuera de alcance).
-export function ListenerProfile({ profile, email }: Props) {
+// Sin «Gustos musicales» (aún no se guardan).
+export function ListenerProfile({ profile, email, onEdit }: Props) {
   const { city } = useLocation();
   const { followedIds, isLoading: followsLoading } = useFollows();
   const followed = useFollowedArtists(followedIds);
@@ -29,6 +33,11 @@ export function ListenerProfile({ profile, email }: Props) {
 
   return (
     <View style={styles.container}>
+      {onEdit ? (
+        <View style={styles.edit}>
+          <GlassIconButton icon={<PencilIcon />} onPress={onEdit} accessibilityLabel="Editar perfil" />
+        </View>
+      ) : null}
       <View style={styles.identity}>
         {profile?.avatar_url ? (
           <Image source={{ uri: profile.avatar_url }} style={styles.avatar} />
@@ -68,6 +77,7 @@ export function ListenerProfile({ profile, email }: Props) {
 
 const styles = StyleSheet.create({
   container: { gap: 32 },
+  edit: { position: 'absolute', top: 0, right: 0, zIndex: 1 },
   identity: { alignItems: 'center', gap: 8 },
   avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2 },
   avatarPlaceholder: {
