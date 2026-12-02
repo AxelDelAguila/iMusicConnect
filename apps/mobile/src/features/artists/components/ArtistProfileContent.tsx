@@ -37,6 +37,7 @@ export function ArtistProfileContent({
         name={detail.profile.name}
         avatarUrl={detail.profile.avatar_url}
         bio={detail.profile.bio}
+        genres={detail.profile.genres}
         averageRating={detail.ratingAverage}
         isFollowing={isFollowing}
         onToggleFollow={onToggleFollow}

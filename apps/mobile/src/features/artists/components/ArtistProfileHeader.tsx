@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, PencilIcon, StarSmallIcon } from '@/components/icons/UiIcons';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { PillButton } from '@/components/ui/PillButton';
+import { genreLabel, normalizeGenres } from '@/constants/music-genres';
 import { colors } from '@/theme/colors';
 import { fonts, typography } from '@/theme/typography';
 
@@ -11,6 +12,8 @@ export interface ArtistProfileHeaderProps {
   name: string;
   avatarUrl: string | null;
   bio: string | null;
+  // Géneros del artista: etiquetas de solo lectura bajo la bio (sin géneros no se pinta nada)
+  genres?: string[];
   averageRating: number | null; // null = aún sin valoraciones
   // Sin estas props (perfil propio) no se pintan «Seguir» ni «Volver»
   isFollowing?: boolean;
@@ -35,6 +38,7 @@ export function ArtistProfileHeader({
   name,
   avatarUrl,
   bio,
+  genres = [],
   averageRating,
   isFollowing = false,
   onToggleFollow,
@@ -42,6 +46,7 @@ export function ArtistProfileHeader({
   onEdit,
 }: ArtistProfileHeaderProps) {
   const insets = useSafeAreaInsets();
+  const genreValues = normalizeGenres(genres);
 
   return (
     <View style={styles.container}>
@@ -85,6 +90,15 @@ export function ArtistProfileHeader({
           ) : null}
         </View>
         {bio ? <Text style={typography.body}>{bio}</Text> : null}
+        {genreValues.length > 0 ? (
+          <View style={styles.genres} accessibilityLabel={`Géneros: ${genreValues.map(genreLabel).join(', ')}`}>
+            {genreValues.map((genre) => (
+              <View key={genre} style={styles.genre}>
+                <Text style={typography.body}>{genreLabel(genre)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -96,6 +110,17 @@ const styles = StyleSheet.create({
     height: 216,
     paddingHorizontal: 16,
     overflow: 'hidden',
+  },
+  genres: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Etiqueta de solo lectura: pastilla con borde, más baja que «botón pastilla»
+  genre: {
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 100,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   coverActions: { flexDirection: 'row', justifyContent: 'space-between' },
   coverPlaceholder: {
