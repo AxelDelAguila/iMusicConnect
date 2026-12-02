@@ -97,6 +97,7 @@ function RootNavigator() {
         <Stack.Screen name="venue/[id]/new-post" options={{ presentation: 'modal' }} />
         {/* Sin cabecera nativa: la pantalla dibuja la suya (diseño final) */}
         <Stack.Screen name="events/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="profile/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="events/[id]/review" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>

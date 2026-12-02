@@ -15,6 +15,8 @@ interface Props {
   onToggleFollow?: () => void;
   // Solo en el perfil propio: permite borrar publicaciones y fragmentos
   canDeleteContent?: boolean;
+  // Solo en el perfil propio si es owner/admin: abre «Editar perfil»
+  onEdit?: () => void;
 }
 
 // Contenido del perfil de artista (diseño «PERFIL ARTISTA»): cabecera, conciertos y publicaciones.
@@ -26,6 +28,7 @@ export function ArtistProfileContent({
   isFollowing,
   onToggleFollow,
   canDeleteContent = false,
+  onEdit,
 }: Props) {
   return (
     <>
@@ -38,6 +41,7 @@ export function ArtistProfileContent({
         isFollowing={isFollowing}
         onToggleFollow={onToggleFollow}
         onBack={onBack}
+        onEdit={onEdit}
       />
       <View style={styles.sections}>
         <ArtistConcerts upcoming={detail.events} past={detail.pastEvents} />

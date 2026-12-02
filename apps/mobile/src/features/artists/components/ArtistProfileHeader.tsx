@@ -1,7 +1,7 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackIcon, StarSmallIcon } from '@/components/icons/UiIcons';
+import { BackIcon, PencilIcon, StarSmallIcon } from '@/components/icons/UiIcons';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { colors } from '@/theme/colors';
@@ -16,6 +16,8 @@ export interface ArtistProfileHeaderProps {
   isFollowing?: boolean;
   onToggleFollow?: () => void;
   onBack?: () => void;
+  // Solo en el perfil propio si puede editarlo: lápiz arriba a la derecha
+  onEdit?: () => void;
 }
 
 export function getInitials(name: string): string {
@@ -37,6 +39,7 @@ export function ArtistProfileHeader({
   isFollowing = false,
   onToggleFollow,
   onBack,
+  onEdit,
 }: ArtistProfileHeaderProps) {
   const insets = useSafeAreaInsets();
 
@@ -50,7 +53,12 @@ export function ArtistProfileHeader({
             <Text style={styles.coverInitials}>{getInitials(name)}</Text>
           </View>
         )}
-        {onBack ? <GlassIconButton icon={<BackIcon />} onPress={onBack} accessibilityLabel="Volver" /> : null}
+        <View style={styles.coverActions}>
+          {onBack ? <GlassIconButton icon={<BackIcon />} onPress={onBack} accessibilityLabel="Volver" /> : <View />}
+          {onEdit ? (
+            <GlassIconButton icon={<PencilIcon />} onPress={onEdit} accessibilityLabel="Editar perfil" />
+          ) : null}
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -89,6 +97,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     overflow: 'hidden',
   },
+  coverActions: { flexDirection: 'row', justifyContent: 'space-between' },
   coverPlaceholder: {
     backgroundColor: colors.brand02,
     alignItems: 'center',
