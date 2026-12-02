@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { normalizeGenres, type MusicGenre } from '@/constants/music-genres';
 import { supabase } from '@/lib/supabase';
 
 import type { ProfileKind } from '../schemas/edit-profile';
@@ -11,12 +12,21 @@ export type EditableProfile = {
   avatarUrl: string | null;
   city: string;
   bio: string;
+  // Solo artista
+  genres: MusicGenre[];
   // Solo usuario: se muestra pero no se puede cambiar
   username: string | null;
 };
 
 type UserRow = { id: string; username: string; display_name: string | null; avatar_url: string | null };
-type ArtistRow = { id: string; name: string; avatar_url: string | null; city: string | null; bio: string | null };
+type ArtistRow = {
+  id: string;
+  name: string;
+  avatar_url: string | null;
+  city: string | null;
+  bio: string | null;
+  genres: string[] | null;
+};
 
 async function getEditableProfile(kind: ProfileKind, id: string): Promise<EditableProfile> {
   if (kind === 'user') {
@@ -34,13 +44,14 @@ async function getEditableProfile(kind: ProfileKind, id: string): Promise<Editab
       avatarUrl: data.avatar_url,
       city: '',
       bio: '',
+      genres: [],
       username: data.username,
     };
   }
 
   const { data, error } = await supabase
     .from('artist_profiles')
-    .select('id, name, avatar_url, city, bio')
+    .select('id, name, avatar_url, city, bio, genres')
     .eq('id', id)
     .single<ArtistRow>();
   if (error) throw error;
@@ -51,6 +62,8 @@ async function getEditableProfile(kind: ProfileKind, id: string): Promise<Editab
     avatarUrl: data.avatar_url,
     city: data.city ?? '',
     bio: data.bio ?? '',
+    // Solo los del catálogo y en su orden (así comparar cambios es estable)
+    genres: normalizeGenres(data.genres ?? []) as MusicGenre[],
     username: null,
   };
 }

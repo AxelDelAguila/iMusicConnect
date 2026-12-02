@@ -1,3 +1,4 @@
+import { normalizeGenres } from '@/constants/music-genres';
 import { supabase } from '@/lib/supabase';
 
 import type { EditProfileValues, ProfileKind } from '../schemas/edit-profile';
@@ -19,6 +20,7 @@ export async function updateProfile(kind: ProfileKind, id: string, patch: Patch)
           name: patch.name,
           city: patch.city || null,
           bio: patch.bio || null,
+          genres: normalizeGenres(patch.genres),
           ...avatar,
         });
 

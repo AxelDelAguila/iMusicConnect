@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { GENRE_VALUES, MAX_GENRES } from '@/constants/music-genres';
+
 // Mismos límites que la BD (migración 20261202140000_edit_profile.sql):
 // nombre 1–50 sin los espacios de los extremos, bio ≤ 160. La ciudad del artista
 // sigue en 100 (varchar(100) de artist_profiles).
@@ -31,6 +33,8 @@ export const editProfileSchema = z.object({
   // Solo artista; en el usuario van vacíos y no se guardan
   city: z.string().trim().max(CITY_MAX, `Máximo ${CITY_MAX} caracteres`),
   bio: z.string().trim().max(BIO_MAX, `Máximo ${BIO_MAX} caracteres`),
+  // Solo artista: géneros del catálogo (mismo CHECK que artist_profiles_genres_valid)
+  genres: z.array(z.enum(GENRE_VALUES)).max(MAX_GENRES, `Máximo ${MAX_GENRES} géneros`),
 });
 
 export type EditProfileValues = z.infer<typeof editProfileSchema>;

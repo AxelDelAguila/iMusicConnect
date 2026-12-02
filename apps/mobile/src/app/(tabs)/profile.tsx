@@ -1,4 +1,4 @@
-import { Link, router, useFocusEffect, type Href } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +21,7 @@ import { typography } from '@/theme/typography';
 // - ARTISTA: su perfil de artista («PERFIL USUARIO ARTISTA»), con el lápiz de editar si es owner/admin, sin «⋮» ni «+» flotante
 //   (crear contenido ya está en la barra). Si tiene varios artistas, el primero.
 // - USUARIO y SALA: «PERFIL USUARIO OYENTE».
-// Al final, accesos de creación (de main) y «Cerrar sesión».
+// Al final, «Cerrar sesión» (crear contenido está en el «+» de la barra).
 export default function ProfileScreen() {
   const { session } = useSession();
   const access = useUserRole();
@@ -47,21 +47,8 @@ export default function ProfileScreen() {
             artistId={ownArtist.id}
             canEdit={ownArtist.role === 'owner' || ownArtist.role === 'admin'}
           />
-          <View style={styles.padded}>
+          <View style={[styles.padded, styles.artistFooter]}>
             {email ? <ProfileField label="Correo" value={email} muted /> : null}
-            <View style={styles.actions}>
-              <Link href={`/artist/${ownArtist.id}/new-post` as Href}>
-                <Text style={styles.link}>Nueva publicación</Text>
-              </Link>
-              {(ownArtist.role === 'owner' || ownArtist.role === 'admin') && (
-                <Link href={`/artist/${ownArtist.id}/edit` as Href}>
-                  <Text style={styles.link}>Editar géneros</Text>
-                </Link>
-              )}
-              <Link href={'/events/new' as Href}>
-                <Text style={styles.link}>Crear evento</Text>
-              </Link>
-            </View>
             <SignOutButton />
           </View>
         </ScrollView>
@@ -138,6 +125,5 @@ const styles = StyleSheet.create({
   artistContent: { gap: 32 },
   listenerContent: { paddingTop: 64, gap: 40 },
   loader: { marginTop: 120 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  link: { ...typography.bodyMedium, color: colors.accent, textDecorationLine: 'underline' },
+  artistFooter: { gap: 32 },
 });

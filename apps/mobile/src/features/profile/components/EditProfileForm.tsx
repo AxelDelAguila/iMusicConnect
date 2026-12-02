@@ -9,6 +9,8 @@ import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from '@/components/ToastProvider';
 import { CtaButton } from '@/components/ui/CtaButton';
 import { ModalHeader } from '@/components/ui/ModalHeader';
+import { PillButton } from '@/components/ui/PillButton';
+import { MAX_GENRES, MUSIC_GENRES, normalizeGenres } from '@/constants/music-genres';
 import { PillInput } from '@/features/auth/components/PillInput';
 import { toUserMessage } from '@/lib/errors';
 import { colors } from '@/theme/colors';
@@ -53,7 +55,7 @@ export function EditProfileForm({ profile, email }: Props) {
     formState: { errors, isDirty },
   } = useForm<EditProfileValues>({
     resolver: zodResolver(editProfileSchema),
-    defaultValues: { name: profile.name, city: profile.city, bio: profile.bio },
+    defaultValues: { name: profile.name, city: profile.city, bio: profile.bio, genres: profile.genres },
   });
 
   const hasChanges = isDirty || newAvatar !== null;
@@ -171,6 +173,36 @@ export function EditProfileForm({ profile, email }: Props) {
                 </Field>
               )}
             />
+
+            <Controller
+              control={control}
+              name="genres"
+              render={({ field }) => {
+                const toggle = (genre: (typeof MUSIC_GENRES)[number]['value']) => {
+                  if (busy) return;
+                  if (field.value.includes(genre)) field.onChange(field.value.filter((g) => g !== genre));
+                  else if (field.value.length < MAX_GENRES) field.onChange(normalizeGenres([...field.value, genre]));
+                };
+                return (
+                  <Field
+                    label="Géneros"
+                    error={errors.genres?.message}
+                    hint={`${field.value.length}/${MAX_GENRES}`}
+                  >
+                    <View style={styles.chips}>
+                      {MUSIC_GENRES.map((g) => (
+                        <PillButton
+                          key={g.value}
+                          label={g.label}
+                          selected={field.value.includes(g.value)}
+                          onPress={() => toggle(g.value)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                );
+              }}
+            />
           </>
         ) : (
           <>
@@ -231,4 +263,5 @@ const styles = StyleSheet.create({
   error: { color: colors.danger },
   center: { textAlign: 'center' },
   bio: { borderRadius: 24, minHeight: 112, textAlignVertical: 'top' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
