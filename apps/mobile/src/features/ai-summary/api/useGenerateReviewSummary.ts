@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ReviewTargetType } from '@imusicconnect/shared';
+import type { ReviewSummaryTargetType } from '@imusicconnect/shared';
 import { generateReviewSummary } from './reviewSummaryApi';
 import { reviewSummaryQueryKey } from './useReviewSummary';
 import { reviewSummaryStatusQueryKey } from './useReviewSummaryStatus';
@@ -11,7 +11,7 @@ import { reviewSummaryStatusQueryKey } from './useReviewSummaryStatus';
  * tarjeta siga visible al navegar, y refrescamos el estado barato.
  */
 export function useGenerateReviewSummary(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ) {
   const client = useQueryClient();

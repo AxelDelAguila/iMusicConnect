@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type {
   AIReviewSummaryStatusDTO,
-  ReviewTargetType,
+  ReviewSummaryTargetType,
 } from '@imusicconnect/shared';
 import { getReviewSummaryStatus } from './reviewSummaryApi';
 
@@ -12,12 +12,12 @@ import { getReviewSummaryStatus } from './reviewSummaryApi';
  * - canGenerate                   -> botón activo
  */
 export const reviewSummaryStatusQueryKey = (
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ) => ['review-summary-status', targetType, targetId] as const;
 
 export function useReviewSummaryStatus(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ) {
   return useQuery<AIReviewSummaryStatusDTO>({

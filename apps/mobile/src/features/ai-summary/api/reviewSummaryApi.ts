@@ -7,7 +7,7 @@ import {
   AIReviewSummary,
   AIReviewSummaryErrorCode,
   AIReviewSummaryStatusDTO,
-  ReviewTargetType,
+  ReviewSummaryTargetType,
 } from '@imusicconnect/shared';
 import { SERVER_URL } from '@/config/env';
 import { supabase } from '@/lib/supabase';
@@ -64,7 +64,7 @@ async function request<T>(
 }
 
 export function getReviewSummaryStatus(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ): Promise<AIReviewSummaryStatusDTO> {
   return request<AIReviewSummaryStatusDTO>(
@@ -75,7 +75,7 @@ export function getReviewSummaryStatus(
 
 /** Resumen ya guardado en el servidor (no dispara la IA). 404 = aún no existe. */
 export function getReviewSummary(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ): Promise<AIReviewSummary> {
   return request<AIReviewSummary>(
@@ -85,7 +85,7 @@ export function getReviewSummary(
 }
 
 export function generateReviewSummary(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ): Promise<AIReviewSummary> {
   return request<AIReviewSummary>(

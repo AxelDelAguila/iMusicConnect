@@ -26,6 +26,8 @@ App móvil (React Native + Expo) + servidor Express + Supabase, en un monorepo n
 2. Baja hasta la sección **Reseñas**.
 3. En la tarjeta **«Resumen con IA de las opiniones»**, pulsa **«Generar resumen con IA»**. Si ya se generó, verás el texto y el botón **«Actualizar resumen»**.
 
+También aparece en el **perfil de un artista**, en la pestaña **Reseñas**, debajo de sus reseñas destacadas. En ese caso el resumen agrupa las opiniones de sus **últimos 5 eventos pasados** (como organizador o como invitado).
+
 Necesitas sesión iniciada y al menos una reseña con comentario. Si el servidor no responde, la tarjeta muestra un error con **«Reintentar»** en lugar de desaparecer.
 
 Comprobación rápida si no sale:
@@ -41,3 +43,5 @@ Endpoints (todos requieren JWT):
 - `GET /api/review-summary/status/:targetType/:targetId` — conteo barato para decidir si el botón se muestra.
 - `GET /api/review-summary/:targetType/:targetId` — resumen guardado (404 si aún no existe).
 - `POST /api/review-summary/:targetType/:targetId` — genera o devuelve la caché vigente.
+
+`:targetType` admite `event`, `album`, `track` y `artist`. Para `artist`, agrega las reseñas de sus últimos 5 eventos pasados. El resumen de artista requiere aplicar la migración `supabase/migrations/20261202_ai_summary_artist.sql`.

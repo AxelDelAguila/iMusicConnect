@@ -5,7 +5,7 @@ import {
     Text,
     View,
 } from 'react-native';
-import type { ReviewTargetType } from '@imusicconnect/shared';
+import type { ReviewSummaryTargetType } from '@imusicconnect/shared';
 import { MIN_VALID_REVIEWS_FOR_SUMMARY } from '@imusicconnect/shared';
 import { CtaButton } from '@/components/ui/CtaButton';
 import { colors } from '@/theme/colors';
@@ -16,11 +16,12 @@ import { useReviewSummary } from '../api/useReviewSummary';
 import { useReviewSummaryStatus } from '../api/useReviewSummaryStatus';
 
 type ReviewSummaryCardProps = {
-    targetType: ReviewTargetType;
+    targetType: ReviewSummaryTargetType;
     targetId: string;
 };
 
 const CARD_TITLE = 'Resumen con IA de las opiniones';
+const ARTIST_CARD_TITLE = 'Resumen con IA de sus últimos 5 eventos';
 
 function formatUpdatedAt(iso: string): string {
     try {
@@ -52,8 +53,10 @@ function errorMessageFor(error: unknown): string {
 
 /**
  * Overview de IA (Resumen de opiniones) de la ficha, PAs 1001-1010.
- * Se muestra en la ficha del evento, encima de la lista de reseñas:
+ * Se muestra en la ficha del evento y en la del artista:
  *   <ReviewSummaryCard targetType="event" targetId={eventId} />
+ *   <ReviewSummaryCard targetType="artist" targetId={artistId} />
+ * En el artista agrupa las reseñas de sus últimos 5 eventos.
  *
  * El resumen se lee del servidor (GET), no solo del estado del botón, para
  * que siga visible al volver a la pantalla o al reiniciar la app.
@@ -63,6 +66,12 @@ export default function ReviewSummaryCard({ targetType, targetId }: ReviewSummar
     const stored = useReviewSummary(targetType, targetId);
     const generate = useGenerateReviewSummary(targetType, targetId);
     const summary = stored.data ?? null;
+
+    const isArtist = targetType === 'artist';
+    const cardTitle = isArtist ? ARTIST_CARD_TITLE : CARD_TITLE;
+    const generateLabel = isArtist
+        ? 'Generar resumen de los últimos 5 eventos'
+        : 'Generar resumen con IA';
 
     // Se calcula aquí porque más abajo TS estrecha el tipo de generate.error
     const errorText = generate.isError && generate.error ? errorMessageFor(generate.error) : null;
@@ -91,7 +100,7 @@ export default function ReviewSummaryCard({ targetType, targetId }: ReviewSummar
         return (
             <View style={styles.container}>
                 <View style={styles.headerRow}>
-                    <Text style={styles.title}>{CARD_TITLE}</Text>
+                    <Text style={styles.title}>{cardTitle}</Text>
                     <View style={styles.badge}>
                         <Text style={styles.badgeText}>Generado por IA</Text>
                     </View>
@@ -117,7 +126,10 @@ export default function ReviewSummaryCard({ targetType, targetId }: ReviewSummar
                 )}
 
                 <View style={styles.footerRow}>
-                    <Text style={styles.footerText}>Basado en {summary.reviewCount} reseñas</Text>
+                    <Text style={styles.footerText}>
+                        Basado en {summary.reviewCount} reseñas
+                        {isArtist ? ' de sus últimos 5 eventos' : ''}
+                    </Text>
                     <Text style={styles.footerText}>
                         Última actualización: {formatUpdatedAt(summary.generatedAt)}
                     </Text>
@@ -139,7 +151,7 @@ export default function ReviewSummaryCard({ targetType, targetId }: ReviewSummar
     if (statusErrorText) {
         return (
             <View style={styles.container}>
-                <Text style={styles.title}>{CARD_TITLE}</Text>
+                <Text style={styles.title}>{cardTitle}</Text>
                 <Text style={styles.errorText}>{statusErrorText}</Text>
                 <CtaButton label="Reintentar" variant="light" compact onPress={retry} />
             </View>
@@ -151,9 +163,11 @@ export default function ReviewSummaryCard({ targetType, targetId }: ReviewSummar
     if (status.data && status.data.validReviewCount === 0) {
         return (
             <View style={styles.container}>
-                <Text style={styles.title}>{CARD_TITLE}</Text>
+                <Text style={styles.title}>{cardTitle}</Text>
                 <Text style={styles.disabledText}>
-                    Todavía no hay opiniones con comentario. Cuando las haya, podrás generar el resumen aquí.
+                    {isArtist
+                        ? 'Todavía no hay opiniones con comentario en sus últimos 5 eventos. Cuando las haya, podrás generar el resumen aquí.'
+                        : 'Todavía no hay opiniones con comentario. Cuando las haya, podrás generar el resumen aquí.'}
                 </Text>
             </View>
         );
@@ -163,9 +177,11 @@ export default function ReviewSummaryCard({ targetType, targetId }: ReviewSummar
     if (status.data && !status.data.canGenerate) {
         return (
             <View style={styles.container}>
-                <Text style={styles.title}>{CARD_TITLE}</Text>
+                <Text style={styles.title}>{cardTitle}</Text>
                 <Text style={styles.disabledText}>
-                    No hay suficientes opiniones para generar un resumen ({status.data.validReviewCount}/{MIN_VALID_REVIEWS_FOR_SUMMARY})
+                    {isArtist
+                        ? `No hay suficientes opiniones en sus últimos 5 eventos (${status.data.validReviewCount}/${MIN_VALID_REVIEWS_FOR_SUMMARY})`
+                        : `No hay suficientes opiniones para generar un resumen (${status.data.validReviewCount}/${MIN_VALID_REVIEWS_FOR_SUMMARY})`}
                 </Text>
             </View>
         );
@@ -174,11 +190,15 @@ export default function ReviewSummaryCard({ targetType, targetId }: ReviewSummar
     // Aún sin resumen: botón que dispara la generación (PA 1007 controla el fallo).
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>{CARD_TITLE}</Text>
-            <Text style={styles.subtitle}>Un resumen neutral de lo que opina la comunidad.</Text>
+            <Text style={styles.title}>{cardTitle}</Text>
+            <Text style={styles.subtitle}>
+                {isArtist
+                    ? 'Un resumen neutral de las reseñas de sus últimos 5 eventos.'
+                    : 'Un resumen neutral de lo que opina la comunidad.'}
+            </Text>
             {loadErrorText && <Text style={styles.errorText}>{loadErrorText}</Text>}
             <CtaButton
-                label={generate.isPending ? 'Generando resumen…' : 'Generar resumen con IA'}
+                label={generate.isPending ? 'Generando resumen…' : generateLabel}
                 loading={generate.isPending}
                 onPress={() => generate.mutate()}
             />

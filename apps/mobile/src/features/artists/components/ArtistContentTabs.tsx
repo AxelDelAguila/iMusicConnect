@@ -40,7 +40,7 @@ export function ArtistContentTabs({ artistId, artistName, artistAvatarUrl, revie
       ) : null}
       {/* Las publicaciones aún no admiten audio: la pestaña queda preparada */}
       {tab === 'audio' ? <Text style={typography.bodyLarge}>Este artista aún no ha subido audio.</Text> : null}
-      {tab === 'reviews' ? <ArtistReviews reviews={reviews} /> : null}
+      {tab === 'reviews' ? <ArtistReviews artistId={artistId} reviews={reviews} /> : null}
     </View>
   );
 }

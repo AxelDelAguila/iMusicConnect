@@ -7,6 +7,17 @@ export type ReviewRating = 1 | 2 | 3 | 4 | 5;
  * Objeto sobre el cuál se deja la reseña
  */
 export type ReviewTargetType = 'event' | 'album' | 'track';
+
+/**
+ * Objetivo de un resumen de IA. Además de las reseñas directas (evento,
+ * álbum, canción), un artista agrupa las reseñas de sus últimos eventos.
+ */
+export type ReviewSummaryTargetType = ReviewTargetType | 'artist';
+
+/**
+ * Nº de eventos pasados del artista cuyas reseñas alimentan su resumen.
+ */
+export const ARTIST_SUMMARY_EVENT_LIMIT = 5;
 /**
  * Entidad de Reseña polimórfica (reflejo de la base de datos) | Un review general para cada objeto reseñable
  */
@@ -91,7 +102,7 @@ export type AIReviewSummaryErrorCode =
  * "Generar resumen con IA" se muestra o se deshabilita.
  */
 export interface AIReviewSummaryStatusDTO {
-  targetType: ReviewTargetType;
+  targetType: ReviewSummaryTargetType;
   targetId: string;
   /** Reseñas CON comentario válido disponible para resumir */
   validReviewCount: number;

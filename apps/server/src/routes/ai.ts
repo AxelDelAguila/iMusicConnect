@@ -5,7 +5,7 @@
  *   POST /api/review-summary/:targetType/:targetId         (genera o sirve caché)
  */
 import { Router, type Request, type Response } from 'express';
-import type { ReviewTargetType } from '@imusicconnect/shared';
+import type { ReviewSummaryTargetType } from '@imusicconnect/shared';
 import { getAuthUser } from '../lib/auth.js';
 import { AIError } from '../lib/errors.js';
 import {
@@ -14,15 +14,20 @@ import {
   getStoredReviewSummary,
 } from '../services/aiSummaryService.js';
 
-const TARGET_TYPES: readonly ReviewTargetType[] = ['event', 'album', 'track'];
+const TARGET_TYPES: readonly ReviewSummaryTargetType[] = [
+  'event',
+  'album',
+  'track',
+  'artist',
+];
 
 export const aiRouter = Router();
 
-function parseTargetType(raw: string): ReviewTargetType {
-  if (!TARGET_TYPES.includes(raw as ReviewTargetType)) {
+function parseTargetType(raw: string): ReviewSummaryTargetType {
+  if (!TARGET_TYPES.includes(raw as ReviewSummaryTargetType)) {
     throw new AIError('TARGET_NOT_FOUND', 404, 'Tipo de objetivo no soportado');
   }
-  return raw as ReviewTargetType;
+  return raw as ReviewSummaryTargetType;
 }
 
 async function requireUser(req: Request): Promise<void> {

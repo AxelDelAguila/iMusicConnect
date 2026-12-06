@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import type { AIReviewSummary, ReviewTargetType } from '@imusicconnect/shared';
+import type { AIReviewSummary, ReviewSummaryTargetType } from '@imusicconnect/shared';
 import { ApiError, getReviewSummary } from './reviewSummaryApi';
 
 export const reviewSummaryQueryKey = (
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ) => ['review-summary', targetType, targetId] as const;
 
@@ -13,7 +13,7 @@ export const reviewSummaryQueryKey = (
  * Un 404 ("aún no hay resumen") se trata como dato vacío, no como error.
  */
 export function useReviewSummary(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ) {
   return useQuery<AIReviewSummary | null>({

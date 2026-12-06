@@ -12,11 +12,15 @@
  *     Así no se acumulan resúmenes duplicados aunque la constraint
  *     UNIQUE no deduplique columnas NULL.
  */
-import sharedPkg, { type AIReviewSummary, type ReviewTargetType } from '@imusicconnect/shared';
+import sharedPkg, {
+  type AIReviewSummary,
+  type ReviewSummaryTargetType,
+  type ReviewTargetType,
+} from '@imusicconnect/shared';
 
 // Valor runtime: los imports nombrados de valores fallan con shared en CommonJS
 // (detecion de exports de cjs-module-lexer), por eso se toma del import por defecto.
-const { MIN_VALID_REVIEWS_FOR_SUMMARY } = sharedPkg;
+const { MIN_VALID_REVIEWS_FOR_SUMMARY, ARTIST_SUMMARY_EVENT_LIMIT } = sharedPkg;
 import { AIError } from '../lib/errors.js';
 import { sbGet, sbUpsert, sbUpdate } from '../lib/supabase.js';
 import { generateSummaryFromReviews } from './aiProvider.js';
@@ -48,15 +52,93 @@ function assertValidTargetId(targetId: string): void {
 }
 
 /** Filtro común: el resumen más reciente ya listo de este objetivo. */
-function lastReadySummaryQuery(targetType: ReviewTargetType, targetId: string) {
-  return {
+function lastReadySummaryQuery(
+  targetType: ReviewSummaryTargetType,
+  targetId: string,
+): Record<string, string> {
+  const baseSelect =
+    'id,summary,highlights,areas_for_improvement,review_count,generated_at,status';
+  const query: Record<string, string> = {
     target_type: `eq.${targetType}`,
-    [REVIEW_FK[targetType]]: `eq.${targetId}`,
     status: 'eq.ready',
-    select: 'id,summary,highlights,areas_for_improvement,review_count,generated_at,status',
+    // source_event_ids solo existe en resúmenes de artista (migración nueva).
+    select: targetType === 'artist' ? `${baseSelect},source_event_ids` : baseSelect,
     order: 'generated_at.desc',
     limit: '1',
   };
+
+  if (targetType === 'artist') {
+    query.artist_id = `eq.${targetId}`;
+  } else {
+    query[REVIEW_FK[targetType]] = `eq.${targetId}`;
+  }
+  return query;
+}
+
+/**
+ * Últimos N eventos ya celebrados del artista, tanto los que organiza como
+ * aquellos en los que actúa como invitado (event_artists).
+ */
+async function getArtistRecentEventIds(artistId: string): Promise<string[]> {
+  const guestEvents = await sbGet<{ event_id: string }>('event_artists', {
+    artist_profile_id: `eq.${artistId}`,
+    select: 'event_id',
+  });
+  const guestIds = guestEvents.map((row) => row.event_id).filter(Boolean);
+  const eventFilter = [
+    `artist_profile_id.eq.${artistId}`,
+    ...(guestIds.length ? [`id.in.(${guestIds.join(',')})`] : []),
+  ].join(',');
+
+  const events = await sbGet<{ id: string }>('events', {
+    select: 'id',
+    status: 'in.(scheduled,finished)',
+    starts_at: `lt.${new Date().toISOString()}`,
+    or: `(${eventFilter})`,
+    order: 'starts_at.desc',
+    limit: String(ARTIST_SUMMARY_EVENT_LIMIT),
+  });
+  return events.map((event) => event.id);
+}
+
+interface ReviewRow {
+  comment: string | null;
+  updated_at: string;
+}
+
+/**
+ * Reseñas con comentario que alimentan el resumen. Para un artista son las
+ * de sus últimos eventos; para el resto, las de su propia FK.
+ */
+async function fetchCommentReviews(
+  targetType: ReviewSummaryTargetType,
+  targetId: string,
+  eventIds: string[],
+): Promise<ReviewRow[]> {
+  if (targetType === 'artist') {
+    if (eventIds.length === 0) return [];
+    return sbGet<ReviewRow>('reviews', {
+      event_id: `in.(${eventIds.join(',')})`,
+      select: 'comment,updated_at',
+      and: '(comment.not.is.null,comment.neq.)',
+      order: 'updated_at.desc',
+      limit: String(MAX_REVIEWS_FETCHED),
+    });
+  }
+
+  return sbGet<ReviewRow>('reviews', {
+    [REVIEW_FK[targetType]]: `eq.${targetId}`,
+    select: 'comment,updated_at',
+    and: '(comment.not.is.null,comment.neq.)',
+    order: 'updated_at.desc',
+    limit: String(MAX_REVIEWS_FETCHED),
+  });
+}
+
+function sameIdSet(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((id) => set.has(id));
 }
 
 interface ValidReview {
@@ -69,7 +151,7 @@ interface ValidReview {
  * recupere el resumen al volver a entrar o al reiniciar la app.
  */
 export async function getStoredReviewSummary(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ): Promise<AIReviewSummary | null> {
   assertValidTargetId(targetId);
@@ -81,32 +163,38 @@ export async function getStoredReviewSummary(
 }
 
 export async function getReviewSummaryForTarget(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ): Promise<AIReviewSummary> {
   assertValidTargetId(targetId);
 
   // 1. El objetivo debe existir
-  const targets = await sbGet<{ id: string }>(TARGET_TABLES[targetType], {
-    id: `eq.${targetId}`,
-    select: 'id',
-    limit: '1',
-  });
-  if (targets.length === 0) {
-    throw new AIError('TARGET_NOT_FOUND', 404, 'Objetivo no encontrado');
+  if (targetType === 'artist') {
+    const artists = await sbGet<{ id: string }>('artist_profiles', {
+      id: `eq.${targetId}`,
+      select: 'id',
+      limit: '1',
+    });
+    if (artists.length === 0) {
+      throw new AIError('TARGET_NOT_FOUND', 404, 'Objetivo no encontrado');
+    }
+  } else {
+    const targets = await sbGet<{ id: string }>(TARGET_TABLES[targetType], {
+      id: `eq.${targetId}`,
+      select: 'id',
+      limit: '1',
+    });
+    if (targets.length === 0) {
+      throw new AIError('TARGET_NOT_FOUND', 404, 'Objetivo no encontrado');
+    }
   }
 
+  // Para un artista, la base son las reseñas de sus últimos eventos.
+  const eventIds =
+    targetType === 'artist' ? await getArtistRecentEventIds(targetId) : [];
+
   // 2 Reseñas con comentario (la IA resuelve texto, no números)
-  const rows = await sbGet<{ comment: string | null; updated_at: string }>(
-    'reviews',
-    {
-      [REVIEW_FK[targetType]]: `eq.${targetId}`,
-      select: 'comment,updated_at',
-      and: '(comment.not.is.null,comment.neq.)',
-      order: 'updated_at.desc',
-      limit: String(MAX_REVIEWS_FETCHED),
-    },
-  );
+  const rows = await fetchCommentReviews(targetType, targetId, eventIds);
 
   // Moderación (PA 1010): las excluidas no cuentan ni alimentan el resumen
   const validReviews: ValidReview[] = [];
@@ -147,13 +235,18 @@ export async function getReviewSummaryForTarget(
   );
 
   if (cached) {
-    const isNewReviewSinceSummary =
+    const reviewsChanged =
       cached.review_count !== validReviews.length ||
       validReviews.some(
         (review) => new Date(review.updated_at) > new Date(cached.generated_at),
       );
-    // Si no han entrado/previsiblemente cambiado reseñas -> servimos caché
-    if (!isNewReviewSinceSummary) {
+    // La ventana de "últimos eventos" puede cambiar sin cambiar el nº de reseñas.
+    const eventsChanged =
+      targetType === 'artist' &&
+      !sameIdSet(cached.source_event_ids ?? [], eventIds);
+
+    // Si no han entrado/cambiado reseñas ni la ventana -> servimos caché
+    if (!reviewsChanged && !eventsChanged) {
       return toDTO(cached);
     }
   }
@@ -169,6 +262,7 @@ export async function getReviewSummaryForTarget(
     review_count: validReviews.length,
     generated_at: new Date().toISOString(),
     status: 'ready',
+    ...(targetType === 'artist' ? { source_event_ids: eventIds } : {}),
   };
 
   const [saved] = cached
@@ -176,13 +270,19 @@ export async function getReviewSummaryForTarget(
     : await sbUpsert<AIReviewDbRow>(
         'ai_review_summaries',
         [
-          {
-            [REVIEW_FK[targetType]]: targetId,
-            target_type: targetType,
-            ...values,
-          },
+          targetType === 'artist'
+            ? {
+                artist_id: targetId,
+                target_type: targetType,
+                ...values,
+              }
+            : {
+                [REVIEW_FK[targetType]]: targetId,
+                target_type: targetType,
+                ...values,
+              },
         ],
-        'event_id,album_id,track_id',
+        targetType === 'artist' ? 'artist_id' : 'event_id,album_id,track_id',
       );
 
   if (!saved) {
@@ -196,7 +296,7 @@ export async function getReviewSummaryForTarget(
  * se muestra, se deshabilita o se oculta.
  */
 export async function getReviewSummaryStatus(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ) {
   assertValidTargetId(targetId);
@@ -210,19 +310,12 @@ export async function getReviewSummaryStatus(
 }
 
 async function countValidReviews(
-  targetType: ReviewTargetType,
+  targetType: ReviewSummaryTargetType,
   targetId: string,
 ): Promise<number> {
-  const rows = await sbGet<{ comment: string | null; updated_at: string }>(
-    'reviews',
-    {
-      [REVIEW_FK[targetType]]: `eq.${targetId}`,
-      select: 'comment,updated_at',
-      and: '(comment.not.is.null,comment.neq.)',
-      order: 'updated_at.desc',
-      limit: String(MAX_REVIEWS_FETCHED),
-    },
-  );
+  const eventIds =
+    targetType === 'artist' ? await getArtistRecentEventIds(targetId) : [];
+  const rows = await fetchCommentReviews(targetType, targetId, eventIds);
   return rows.filter((row) => moderateReviewText(row.comment ?? '').verdict !== 'exclude')
     .length;
 }
@@ -235,6 +328,7 @@ interface AIReviewDbRow {
   review_count: number;
   generated_at: string;
   status: 'ready' | 'failed';
+  source_event_ids?: string[] | null;
 }
 
 function parseStringArray(raw: string[] | string | null): string[] {
