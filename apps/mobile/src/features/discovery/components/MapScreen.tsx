@@ -14,7 +14,6 @@ import { typography } from '@/theme/typography';
 
 import { DEFAULT_CENTER, DEFAULT_CITY, DEFAULT_FILTERS } from '../constants';
 import { dateFilterLabel, matchesDateFilter } from '../date-filter';
-import { matchesGenres, useEventGenres } from '../hooks/useEventGenres';
 import { useMapPoints } from '../hooks/useMapPoints';
 import type { Coordinates, MapFilters, MapPoint } from '../types';
 import { EventSheet } from './EventSheet';
@@ -50,7 +49,11 @@ export function MapScreen() {
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_FILTERS);
   const { radiusKm } = filters;
   const filtersActive =
-    radiusKm !== DEFAULT_FILTERS.radiusKm || filters.dateFrom !== null || filters.genres.length > 0;
+    filters.artistType !== DEFAULT_FILTERS.artistType ||
+    radiusKm !== DEFAULT_FILTERS.radiusKm ||
+    filters.dateFrom !== null ||
+    filters.dateTo !== null ||
+    filters.genres.length > 0;
 
   // Lugar elegido en el buscador. Si es null, se usa el GPS.
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
@@ -60,25 +63,20 @@ export function MapScreen() {
   // Centro del radio: lugar buscado, o tu posición real, o la zona de ejemplo.
   const center = selectedPlace?.coords ?? coords ?? DEFAULT_CENTER;
 
-  // Artistas y eventos de la base de datos dentro del radio (lo hace Supabase). En el mapa solo eventos.
-  const { points: nearbyPoints, status: pointsStatus, refetch } = useMapPoints(center, radiusKm);
+  // Géneros y tipo se filtran en Supabase; las fechas se aplican aquí sin recargar.
+  const { points: nearbyPoints, status: pointsStatus, refetch } = useMapPoints(
+    center,
+    radiusKm,
+    filters.artistType,
+    '',
+    filters.genres,
+  );
   const events = useMemo(() => nearbyPoints.filter((point) => point.kind === 'event'), [nearbyPoints]);
-  // Los géneros solo se piden si se filtra por ellos
-  const genres = useEventGenres(
-    events.map((event) => event.entityId),
-    filters.genres.length > 0,
-  );
-  // Fechas y géneros se filtran aquí, sin volver a consultar el radio
   const points = useMemo(
-    () =>
-      events.filter(
-        (point) =>
-          matchesDateFilter(point, filters) && matchesGenres(genres.data?.[point.entityId], filters.genres),
-      ),
-    [events, filters, genres.data],
+    () => events.filter((point) => matchesDateFilter(point, filters)),
+    [events, filters],
   );
-  const loadingPoints =
-    (pointsStatus === 'loading' && events.length === 0) || (filters.genres.length > 0 && genres.isLoading);
+  const loadingPoints = pointsStatus === 'loading' && events.length === 0;
 
   // La primera vez que llega el GPS, la cámara vuela a tu posición.
   const hasCentered = useRef(false);
@@ -150,8 +148,8 @@ export function MapScreen() {
               <Text style={typography.bodyLarge}>{countLabel}</Text>
             </View>
             {statusMessage ? <Text style={typography.body}>{statusMessage}</Text> : null}
-            {pointsStatus === 'error' || genres.isError ? (
-              <Pressable onPress={pointsStatus === 'error' ? refetch : () => void genres.refetch()} accessibilityRole="button">
+            {pointsStatus === 'error' ? (
+              <Pressable onPress={refetch} accessibilityRole="button">
                 <Text style={[typography.body, styles.link]}>No se pudieron cargar los eventos. Toca para reintentar.</Text>
               </Pressable>
             ) : null}
@@ -195,7 +193,11 @@ export function MapScreen() {
         </View>
       </SafeAreaView>
 
-      <EventSheet point={selectedPoint} onClose={() => setSelectedPoint(null)} />
+      <EventSheet
+        point={selectedPoint}
+        onClose={() => setSelectedPoint(null)}
+        onCancelled={() => void refetch()}
+      />
       <FiltersModal
         visible={filtersOpen}
         filters={filters}

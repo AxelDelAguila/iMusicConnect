@@ -1,11 +1,10 @@
 import { z } from 'zod';
 
-import { GENRE_VALUES } from '@/features/genres/genres';
+import { GENRE_VALUES, MAX_GENRES } from '@/constants/music-genres';
 
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 2000;
 export const MAX_EXTRA_ARTISTS = 20;
-export const GENRE_OTHER_MAX = 30;
 const PRICE_FORMAT = /^\d{1,6}([.,]\d{1,2})?$/;
 
 export function parsePrice(text: string): number {
@@ -21,6 +20,7 @@ export const createEventSchema = z
 
     title: z.string().trim().min(1, 'El título es obligatorio').max(TITLE_MAX, `Máximo ${TITLE_MAX} caracteres`),
     description: optionalText(DESCRIPTION_MAX),
+    genres: z.array(z.enum(GENRE_VALUES)).max(MAX_GENRES, `Máximo ${MAX_GENRES} géneros`),
 
     startsAt: z.date({ required_error: 'Indica la fecha de inicio' }),
     endsAt: z.date().nullable(),
@@ -39,14 +39,6 @@ export const createEventSchema = z
       .trim()
       .min(1, 'Tiene que elegir un precio')
       .regex(PRICE_FORMAT, 'Introduce un precio válido (por ejemplo 0, 12 o 12,50)'),
-
-    // UT 976: un género de la lista, obligatorio
-    genre: z
-      .enum(GENRE_VALUES)
-      .nullable()
-      .refine((genre) => Boolean(genre), 'Elige un género'),
-    // Solo se usa con "Otro"
-    genreOther: z.string(),
   })
   .superRefine((d, ctx) => {
     const issue = (path: string, message: string) =>
@@ -73,11 +65,9 @@ export const createEventSchema = z
       issue('endsAt', 'El fin debe ser posterior al inicio');
     }
 
-    // Género "Otro": hay que escribirlo
-    if (d.genre === 'otro') {
-      const text = d.genreOther.trim();
-      if (text === '') issue('genreOther', 'Escribe el género');
-      else if (text.length > GENRE_OTHER_MAX) issue('genreOther', `Máximo ${GENRE_OTHER_MAX} caracteres`);
+    // Géneros: sin duplicados (el picker ya lo evita, pero el schema lo garantiza)
+    if (new Set(d.genres).size !== d.genres.length) {
+      issue('genres', 'Hay géneros repetidos');
     }
 
     // Artistas adicionales: sin duplicados ni repetir el principal
