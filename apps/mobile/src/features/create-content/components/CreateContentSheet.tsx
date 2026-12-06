@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
+import { CtaButton } from '@/components/ui/CtaButton';
+import { GradientSheet } from '@/components/ui/GradientSheet';
 import type { MyArtist } from '@/features/artists/api/get-my-artists';
+import type { PostAuthor } from '@/features/posts/types/post';
 import type { UserAccess } from '@/features/auth/hooks/use-user-role';
-import { colors } from '@/theme/colors';
 
 interface Props {
   visible: boolean;
@@ -13,26 +14,64 @@ interface Props {
   onClose: () => void;
 }
 
-// Selector del botón "+": crear publicación o evento según el rol.
-// Si gestiona varios artistas, primero elige con cuál publicar.
+type CreationAction = 'post' | 'song';
+
+// Selector del botón "+" (ventana con degradado del diseño): crear publicación, canción o evento
+// según el rol. Si hay varios autores posibles, primero se elige con cuál.
 export function CreateContentSheet({ visible, access, onClose }: Props) {
-  const insets = useSafeAreaInsets();
-  const [pickingArtist, setPickingArtist] = useState(false);
+  const [pickingAuthor, setPickingAuthor] = useState<CreationAction | null>(null);
+
+  const songArtists = access.artists.filter(
+    (artist) => artist.role === 'owner' || artist.role === 'admin'
+  );
 
   function close() {
-    setPickingArtist(false);
+    setPickingAuthor(null);
     onClose();
   }
 
-  function goToNewPost(artist: MyArtist) {
+  function goToNewPost(author: PostAuthor) {
     close();
-    router.push({ pathname: '/artist/[id]/new-post', params: { id: artist.id } });
+
+    if (author.type === 'artist') {
+      router.push({
+        pathname: '/artist/[id]/new-post',
+        params: { id: author.id },
+      });
+    } else {
+      router.push({
+        pathname: '/venue/[id]/new-post',
+        params: { id: author.id },
+      });
+    }
+  }
+
+  function goToNewSong(artist: MyArtist) {
+    close();
+    router.push({
+      pathname: '/artist/[id]/new-song',
+      params: { id: artist.id },
+    });
   }
 
   function handleCreatePost() {
-    const [first] = access.artists;
-    if (access.artists.length === 1 && first) goToNewPost(first);
-    else setPickingArtist(true);
+    const [first] = access.postAuthors;
+
+    if (access.postAuthors.length === 1 && first) {
+      goToNewPost(first);
+    } else if (access.postAuthors.length > 1) {
+      setPickingAuthor('post');
+    }
+  }
+
+  function handleCreateSong() {
+    const [first] = songArtists;
+
+    if (songArtists.length === 1 && first) {
+      goToNewSong(first);
+    } else if (songArtists.length > 1) {
+      setPickingAuthor('song');
+    }
   }
 
   function handleCreateEvent() {
@@ -41,94 +80,48 @@ export function CreateContentSheet({ visible, access, onClose }: Props) {
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Cerrar" />
-
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-        <View style={styles.handle} />
-
-        {pickingArtist ? (
+    <GradientSheet
+      visible={visible}
+      title={pickingAuthor === 'post' ? '¿Con quién publicas?' : pickingAuthor === 'song' ? '¿Con qué artista?' : 'Crear'}
+      onClose={close}
+    >
+      <View style={styles.options}>
+        {pickingAuthor ? (
           <>
-            <Text style={styles.title}>¿Con qué artista publicas?</Text>
-            {access.artists.map((artist) => (
-              <Option key={artist.id} label={artist.name} onPress={() => goToNewPost(artist)} />
-            ))}
-            <Pressable style={styles.cancel} onPress={() => setPickingArtist(false)}>
-              <Text style={styles.cancelText}>Volver</Text>
-            </Pressable>
+            {pickingAuthor === 'post'
+              ? access.postAuthors.map((author) => (
+                  <CtaButton
+                    key={`${author.type}-${author.id}`}
+                    label={`${author.name} (${author.type === 'artist' ? 'artista' : 'sala'})`}
+                    variant="light"
+                    onPress={() => goToNewPost(author)}
+                  />
+                ))
+              : songArtists.map((artist) => (
+                  <CtaButton key={artist.id} label={artist.name} variant="light" onPress={() => goToNewSong(artist)} />
+                ))}
+            <CtaButton label="Volver" variant="dark" onPress={() => setPickingAuthor(null)} />
           </>
         ) : (
           <>
-            <Text style={styles.title}>Crear</Text>
             {access.canCreatePost ? (
-              <Option label="Crear publicación" onPress={handleCreatePost} />
+              <CtaButton label="Crear publicación" variant="light" onPress={handleCreatePost} />
             ) : null}
+
+            {access.canCreateSong ? (
+              <CtaButton label="Publicar canción" variant="light" onPress={handleCreateSong} />
+            ) : null}
+
             {access.canCreateEvent ? (
-              <Option label="Crear evento" onPress={handleCreateEvent} />
+              <CtaButton label="Crear evento" variant="light" onPress={handleCreateEvent} />
             ) : null}
-            <Pressable style={styles.cancel} onPress={close}>
-              <Text style={styles.cancelText}>Cancelar</Text>
-            </Pressable>
           </>
         )}
       </View>
-    </Modal>
-  );
-}
-
-function Option({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable style={styles.option} onPress={onPress} accessibilityRole="button">
-      <Text style={styles.optionText}>{label}</Text>
-    </Pressable>
+    </GradientSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    gap: 8,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border,
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: 4,
-  },
-  option: {
-    backgroundColor: colors.chip,
-    borderRadius: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  optionText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  cancel: {
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  cancelText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.accent,
-  },
+  options: { gap: 12 },
 });

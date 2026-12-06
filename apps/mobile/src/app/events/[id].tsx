@@ -11,6 +11,7 @@ import { ArtistGrid } from '@/features/artists/components/ArtistGrid';
 import { ProfileStatusMessage } from '@/features/artists/components/ProfileStatusMessage';
 import { EVENT_PLACEHOLDER, formatEventWhen, formatPrice, isWebUrl } from '@/features/discovery/event-format';
 import { useEventDetail } from '@/features/discovery/hooks/useEventDetail';
+import { genreLabel } from '@/constants/music-genres';
 import { EventReviews } from '@/features/reviews/components/EventReviews';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
@@ -92,7 +93,7 @@ export default function EventDetailScreen() {
                 <Text style={typography.bodyLarge}>{formatEventWhen(event.starts_at)}</Text>
                 {price ? <Text style={typography.bodyLarge}>{price}</Text> : null}
                 {/* Género (UT 976): no está en el diseño, se añade para no perder el dato */}
-                {event.genres?.length ? <Text style={typography.bodyLarge}>{event.genres.join(', ')}</Text> : null}
+                {event.genres?.length ? <Text style={typography.bodyLarge}>{event.genres.map(genreLabel).join(', ')}</Text> : null}
               </View>
               <View style={[styles.line, styles.placeLine]}>
                 {place.map((part) => (

@@ -156,3 +156,25 @@ export function StarIcon({ color = colors.ink, size = 24 }: IconProps) {
     </Svg>
   );
 }
+
+// Papelera: borrar una publicación o un fragmento propio
+export function TrashIcon({ color = colors.ink, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 7H20" stroke={color} {...stroke} />
+      <Path d="M10 11V17M14 11V17" stroke={color} {...stroke} />
+      <Path d="M6 7L7 19C7 20.1046 7.89543 21 9 21H15C16.1046 21 17 20.1046 17 19L18 7" stroke={color} {...stroke} />
+      <Path d="M9 7V4C9 3.44772 9.44772 3 10 3H14C14.5523 3 15 3.44772 15 4V7" stroke={color} {...stroke} />
+    </Svg>
+  );
+}
+
+// Lápiz: editar el perfil propio
+export function PencilIcon({ color = colors.ink, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 20H8L18.5 9.5C19.3284 8.67157 19.3284 7.32843 18.5 6.5L17.5 5.5C16.6716 4.67157 15.3284 4.67157 14.5 5.5L4 16V20Z" stroke={color} {...stroke} />
+      <Path d="M13 7L17 11" stroke={color} {...stroke} />
+    </Svg>
+  );
+}

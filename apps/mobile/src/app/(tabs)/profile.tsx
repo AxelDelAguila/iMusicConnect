@@ -1,4 +1,5 @@
-import { Link, type Href } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,10 +18,10 @@ import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 
 // Perfil propio (diseño final):
-// - ARTISTA: su perfil de artista («PERFIL USUARIO ARTISTA») sin editar, «⋮» ni «+» flotante
+// - ARTISTA: su perfil de artista («PERFIL USUARIO ARTISTA»), con el lápiz de editar si es owner/admin, sin «⋮» ni «+» flotante
 //   (crear contenido ya está en la barra). Si tiene varios artistas, el primero.
 // - USUARIO y SALA: «PERFIL USUARIO OYENTE».
-// Al final, accesos de creación (de main) y «Cerrar sesión».
+// Al final, «Cerrar sesión» (crear contenido está en el «+» de la barra).
 export default function ProfileScreen() {
   const { session } = useSession();
   const access = useUserRole();
@@ -42,22 +43,12 @@ export default function ProfileScreen() {
     <ScreenBackground>
       {ownArtist ? (
         <ScrollView contentContainerStyle={[styles.artistContent, { paddingBottom: tabBarSpace }]}>
-          <OwnArtistProfile artistId={ownArtist.id} />
-          <View style={styles.padded}>
+          <OwnArtistProfile
+            artistId={ownArtist.id}
+            canEdit={ownArtist.role === 'owner' || ownArtist.role === 'admin'}
+          />
+          <View style={[styles.padded, styles.artistFooter]}>
             {email ? <ProfileField label="Correo" value={email} muted /> : null}
-            <View style={styles.actions}>
-              <Link href={`/artist/${ownArtist.id}/new-post` as Href}>
-                <Text style={styles.link}>Nueva publicación</Text>
-              </Link>
-              {(ownArtist.role === 'owner' || ownArtist.role === 'admin') && (
-                <Link href={`/artist/${ownArtist.id}/edit` as Href}>
-                  <Text style={styles.link}>Editar géneros</Text>
-                </Link>
-              )}
-              <Link href={'/events/new' as Href}>
-                <Text style={styles.link}>Crear evento</Text>
-              </Link>
-            </View>
             <SignOutButton />
           </View>
         </ScrollView>
@@ -75,11 +66,29 @@ export default function ProfileScreen() {
 
 function ListenerWithData({ userId, email }: { userId: string; email: string | undefined }) {
   const profile = useMyProfile(userId);
-  return <ListenerProfile profile={profile.data} email={email} />;
+  return (
+    <ListenerProfile
+      profile={profile.data}
+      email={email}
+      onEdit={() => router.push({ pathname: '/profile/edit', params: { type: 'user', id: userId } })}
+    />
+  );
 }
 
-function OwnArtistProfile({ artistId }: { artistId: string }) {
-  const { detail, status, retry } = useArtistPage(artistId);
+function OwnArtistProfile({ artistId, canEdit }: { artistId: string; canEdit: boolean }) {
+  const { detail, status, retry, refresh } = useArtistPage(artistId);
+
+  // Al volver a la pestaña (p. ej. tras «Editar perfil») se recargan los datos sin parpadeo
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      refresh();
+    }, [refresh]),
+  );
 
   if (status === 'loading') return <ActivityIndicator style={styles.loader} color={colors.ink} />;
   if (!detail) {
@@ -91,7 +100,18 @@ function OwnArtistProfile({ artistId }: { artistId: string }) {
       </SafeAreaView>
     );
   }
-  return <ArtistProfileContent artistId={artistId} detail={detail} />;
+  return (
+    <ArtistProfileContent
+      artistId={artistId}
+      detail={detail}
+      canDeleteContent
+      onEdit={
+        canEdit
+          ? () => router.push({ pathname: '/profile/edit', params: { type: 'artist', id: artistId } })
+          : undefined
+      }
+    />
+  );
 }
 
 function SignOutButton() {
@@ -105,6 +125,5 @@ const styles = StyleSheet.create({
   artistContent: { gap: 32 },
   listenerContent: { paddingTop: 64, gap: 40 },
   loader: { marginTop: 120 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  link: { ...typography.bodyMedium, color: colors.accent, textDecorationLine: 'underline' },
+  artistFooter: { gap: 32 },
 });

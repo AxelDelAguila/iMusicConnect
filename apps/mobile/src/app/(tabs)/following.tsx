@@ -18,7 +18,7 @@ import { typography } from '@/theme/typography';
 type Tab = 'forYou' | 'following';
 
 // «SIGUIENDO» del diseño, titulada «Conocer»: feed de publicaciones.
-// - «Para ti»: últimas publicaciones de todos los artistas.
+// - «Para ti»: últimas publicaciones de todos los artistas y salas.
 // - «Siguiendo»: arriba los artistas que sigues (PA Ver las artistas seguidas) y debajo sus publicaciones.
 export default function DiscoverScreen() {
   const [tab, setTab] = useState<Tab>('forYou');
@@ -87,10 +87,13 @@ export default function DiscoverScreen() {
           renderItem={({ item }) => (
             <PostCard
               post={item}
-              artistName={item.artist_profiles?.name ?? 'Artista'}
-              artistAvatarUrl={item.artist_profiles?.avatar_url ?? null}
-              onPressAuthor={() =>
-                router.push({ pathname: '/artists/[id]', params: { id: item.artist_profile_id } })
+              artistName={item.artist_profiles?.name ?? item.venues?.name ?? 'Artista'}
+              artistAvatarUrl={item.artist_profiles?.avatar_url ?? item.venues?.avatar_url ?? null}
+              // Solo los artistas tienen perfil: en una sala, tocar el nombre no hace nada
+              onPressAuthor={
+                item.artist_profile_id
+                  ? () => router.push({ pathname: '/artists/[id]', params: { id: item.artist_profile_id! } })
+                  : undefined
               }
             />
           )}

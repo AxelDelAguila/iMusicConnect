@@ -2,11 +2,15 @@ import { useMyArtists, type MyArtist } from '@/features/artists/api/get-my-artis
 import { useMyOrganizers } from '@/features/events/api/get-my-organizers';
 
 import { useSession } from '../api/use-session';
-import { permissionsFrom, type Permissions } from '../roles';
+import type { PostAuthor } from '@/features/posts/types/post';
+
+import { permissionsFrom, postAuthorsFrom, type Permissions } from '../roles';
 
 export type UserAccess = Permissions & {
-  // Artistas con los que puede publicar
+  // Artistas de los que es miembro
   artists: MyArtist[];
+  // En nombre de quién puede publicar: artistas y salas
+  postAuthors: PostAuthor[];
   isLoading: boolean;
 };
 
@@ -17,10 +21,12 @@ export function useUserRole(): UserAccess {
   const artists = useMyArtists(userId);
   const organizers = useMyOrganizers(userId);
   const artistList = artists.data ?? [];
+  const memberships = { artists: artistList, organizers: organizers.data ?? [] };
 
   return {
-    ...permissionsFrom({ artists: artistList, organizers: organizers.data ?? [] }),
+    ...permissionsFrom(memberships),
     artists: artistList,
+    postAuthors: postAuthorsFrom(memberships),
     isLoading: sessionLoading || (!!userId && (artists.isLoading || organizers.isLoading)),
   };
 }

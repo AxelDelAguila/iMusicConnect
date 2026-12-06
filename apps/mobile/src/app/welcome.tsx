@@ -11,18 +11,19 @@ const logo = require('../../assets/onboarding/logo-m.png');
 const AUTO_ADVANCE_MS = 2500;
 
 // Primera pantalla al abrir la app sin sesión: la bienvenida del diseño (solo título y logo).
-// Pasa sola a la pantalla de acceso a los pocos segundos, o antes si se toca la pantalla.
+// Pasa sola a Iniciar sesión a los pocos segundos, o antes si se toca la pantalla
+// (desde ahí se llega a Crear cuenta).
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
-  const goToAccess = () => router.replace('/access');
+  const goToLogin = () => router.replace('/login');
 
   useEffect(() => {
-    const timer = setTimeout(goToAccess, AUTO_ADVANCE_MS);
+    const timer = setTimeout(goToLogin, AUTO_ADVANCE_MS);
     return () => clearTimeout(timer);
   }, []);
 
   return (
-    <Pressable style={styles.fill} onPress={goToAccess} accessibilityRole="button" accessibilityLabel="Continuar">
+    <Pressable style={styles.fill} onPress={goToLogin} accessibilityRole="button" accessibilityLabel="Continuar">
       <OnboardingScreen centered>
         <Text style={onboardingText.title}>Bienvenido a iMusicConnect</Text>
         <Image source={logo} style={[styles.logo, { bottom: insets.bottom + 24 }]} resizeMode="contain" />

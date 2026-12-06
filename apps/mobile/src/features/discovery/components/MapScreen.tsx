@@ -7,6 +7,7 @@ import { LocateIcon } from '@/components/icons/UiIcons';
 import { useTabBarSpace } from '@/components/navigation/FloatingTabBar';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { PillButton } from '@/components/ui/PillButton';
+import { genreLabel } from '@/constants/music-genres';
 import { useLocation, type LocationStatus } from '@/hooks/useLocation';
 import type { Place } from '@/hooks/usePlaceSearch';
 import { colors } from '@/theme/colors';
@@ -36,7 +37,7 @@ const STATUS_MESSAGES: Partial<Record<LocationStatus, string>> = {
 
 // «25km  •  2 meses  •  Hip hop  •  Soul»
 function filtersSummary(filters: MapFilters): string {
-  return [`${filters.radiusKm}km`, dateFilterLabel(filters), ...filters.genres].filter(Boolean).join('  •  ');
+  return [`${filters.radiusKm}km`, dateFilterLabel(filters), ...filters.genres.map(genreLabel)].filter(Boolean).join('  •  ');
 }
 
 // Mapa (diseño final): buscador, ciudad con el resumen de filtros y conciertos como pines.
