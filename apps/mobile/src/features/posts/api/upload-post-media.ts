@@ -16,7 +16,8 @@ const EXT: Record<AllowedMime, string> = {
 // Ruta {authorId}/{uuid}.ext (id del artista o de la sala) → la política de Storage valida
 // el primer segmento.
 async function uploadOne(authorId: string, asset: MediaAsset): Promise<string> {
-  const path = `${authorId}/${randomUUID()}.${EXT[asset.mimeType]}`;
+  // Solo llegan archivos válidos: el formulario no deja publicar con uno que no lo sea
+  const path = `${authorId}/${randomUUID()}.${EXT[asset.mimeType as AllowedMime]}`;
   const body = await (await fetch(asset.uri)).arrayBuffer();
 
   const { error } = await supabase.storage

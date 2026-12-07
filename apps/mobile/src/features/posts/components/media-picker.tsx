@@ -1,12 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CameraIcon, GalleryIcon } from '@/components/icons/FormIcons';
 import { CloseIcon } from '@/components/icons/UiIcons';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 
-import { isAllowedMime, MAX_MEDIA, MAX_MEDIA_BYTES, type MediaAsset } from '../schemas/create-post';
+import { MAX_MEDIA, mediaProblem, type MediaAsset } from '../schemas/create-post';
 
 type Props = {
   value: MediaAsset[];
@@ -32,21 +32,14 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
     });
     if (result.canceled) return;
 
-    const accepted: MediaAsset[] = [];
-    let rejected = 0;
-
-    for (const a of result.assets) {
-      if (isAllowedMime(a.mimeType) && (a.fileSize ?? 0) <= MAX_MEDIA_BYTES) {
-        accepted.push({ uri: a.uri, mimeType: a.mimeType, fileSize: a.fileSize });
-      } else {
-        rejected++;
-      }
-    }
-
-    if (rejected > 0) {
-      Alert.alert('Archivos no válidos', `${rejected} archivo(s) descartados: formato no soportado o mayor de 50 MB.`);
-    }
-    onChange([...value, ...accepted].slice(0, MAX_MEDIA));
+    // Se añaden todos, también los no válidos: se ven marcados en rojo y, al pulsar
+    // «Publicar», el formulario muestra el motivo y no publica (PA Archivo no válido).
+    const picked: MediaAsset[] = result.assets.map((a) => ({
+      uri: a.uri,
+      mimeType: a.mimeType ?? '',
+      fileSize: a.fileSize,
+    }));
+    onChange([...value, ...picked].slice(0, MAX_MEDIA));
   };
 
   const remove = (uri: string) => onChange(value.filter((m) => m.uri !== uri));
@@ -74,7 +67,12 @@ export function MediaPicker({ value, onChange, disabled }: Props) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
           {value.map((m) => (
             <View key={m.uri}>
-              {m.mimeType.startsWith('image/') ? (
+              {mediaProblem(m) ? (
+                // Archivo no válido: marcado en rojo hasta que se quite
+                <View style={[styles.thumb, styles.video, styles.invalid]}>
+                  <Text style={[typography.body, styles.invalidText]}>No válido</Text>
+                </View>
+              ) : m.mimeType.startsWith('image/') ? (
                 <Image source={{ uri: m.uri }} style={styles.thumb} />
               ) : (
                 <View style={[styles.thumb, styles.video]}>
@@ -117,6 +115,8 @@ const styles = StyleSheet.create({
   thumbs: { gap: 8 },
   thumb: { width: 80, height: 80, borderRadius: 12, backgroundColor: colors.card },
   video: { alignItems: 'center', justifyContent: 'center' },
+  invalid: { borderWidth: 2, borderColor: '#c00' },
+  invalidText: { color: '#c00', textAlign: 'center' },
   remove: {
     position: 'absolute',
     top: 4,

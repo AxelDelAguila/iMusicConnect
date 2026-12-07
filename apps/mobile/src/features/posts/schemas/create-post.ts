@@ -14,10 +14,20 @@ export type AllowedMime = (typeof ALLOWED_MIME)[number];
 export const isAllowedMime = (mime?: string | null): mime is AllowedMime =>
   !!mime && (ALLOWED_MIME as readonly string[]).includes(mime);
 
+// Motivo por el que un archivo no se puede publicar (null si es válido).
+// Los archivos no válidos se quedan en el formulario marcados en rojo y bloquean «Publicar».
+export function mediaProblem(asset: { mimeType: string; fileSize?: number }): string | null {
+  if (!isAllowedMime(asset.mimeType)) {
+    return 'Archivo no válido: solo se admiten imágenes JPG, PNG o WEBP y vídeos MP4';
+  }
+  if ((asset.fileSize ?? 0) > MAX_MEDIA_BYTES) return 'Archivo no válido: supera los 50 MB';
+  return null;
+}
+
 export const mediaAssetSchema = z.object({
   uri: z.string().min(1),
-  mimeType: z.enum(ALLOWED_MIME),
-  fileSize: z.number().max(MAX_MEDIA_BYTES, 'Algún archivo supera los 50 MB').optional(),
+  mimeType: z.string(),
+  fileSize: z.number().optional(),
 });
 
 export const createPostSchema = z
@@ -28,7 +38,14 @@ export const createPostSchema = z
       .max(POST_TITLE_MAX, `Máximo ${POST_TITLE_MAX} caracteres`)
       .refine((t) => !t.includes('\n'), 'El título va en una sola línea'),
     body: z.string().trim().max(POST_MESSAGE_MAX, `Máximo ${POST_MESSAGE_MAX} caracteres`),
-    media: z.array(mediaAssetSchema).max(MAX_MEDIA, `Máximo ${MAX_MEDIA} archivos`),
+    media: z
+      .array(mediaAssetSchema)
+      .max(MAX_MEDIA, `Máximo ${MAX_MEDIA} archivos`)
+      // PA Archivo no válido: no se publica y se muestra el motivo
+      .superRefine((list, ctx) => {
+        const problem = list.map(mediaProblem).find((p) => p !== null);
+        if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+      }),
     eventId: z.string().uuid().nullable(),
   })
   .refine((d) => d.title.length > 0 || d.body.length > 0 || d.media.length > 0, {
