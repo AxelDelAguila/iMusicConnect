@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 
 import ReviewSummaryCard from '@/features/ai-summary/components/ReviewSummaryCard';
 import { CtaButton } from '@/components/ui/CtaButton';
+import { RatingStars } from '@/components/ui/RatingStars';
+import { postCardFrame } from '@/features/posts/components/card-style';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 import { type EventReview, useEventReviews } from '../api/event-reviews';
@@ -27,9 +29,12 @@ export function EventReviews({ eventId }: Props) {
       <View style={styles.titleRow}>
         <Text style={styles.title}>Reseñas</Text>
         {average !== null ? (
-          <Text style={styles.average}>
-            ★ {average.toFixed(1)} · {count} {count === 1 ? 'reseña' : 'reseñas'}
-          </Text>
+          <View style={styles.averageRow}>
+            <RatingStars rating={average} />
+            <Text style={styles.average}>
+              {average.toFixed(1)} · {count} {count === 1 ? 'reseña' : 'reseñas'}
+            </Text>
+          </View>
         ) : null}
       </View>
 
@@ -66,10 +71,7 @@ function ReviewItem({ review }: { review: EventReview }) {
         </Pressable>
         <Text style={styles.date}>{new Date(review.createdAt).toLocaleDateString('es-ES')}</Text>
       </View>
-      <Text style={styles.stars} accessibilityLabel={`${review.rating} de 5 estrellas`}>
-        {'★'.repeat(review.rating)}
-        {'☆'.repeat(5 - review.rating)}
-      </Text>
+      <RatingStars rating={review.rating} size={18} />
       {review.comment ? <Text style={styles.comment}>{review.comment}</Text> : null}
     </View>
   );
@@ -80,19 +82,15 @@ const styles = StyleSheet.create({
   container: { gap: 16 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   title: typography.sectionTitleLarge,
+  averageRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   average: typography.bodyLarge,
   loading: { paddingVertical: 12 },
   error: { ...typography.bodyLarge, textAlign: 'center', paddingVertical: 8 },
   muted: typography.bodyLarge,
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 20,
-    padding: 16,
-    gap: 8,
-  },
+  // Misma tarjeta que las publicaciones (blanca con sombra)
+  card: { ...postCardFrame, paddingHorizontal: 16, gap: 8 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   author: { ...typography.bodyMedium, textDecorationLine: 'underline' },
   date: typography.body,
-  stars: { fontSize: 15, color: colors.brand02 },
   comment: typography.bodyLarge,
 });

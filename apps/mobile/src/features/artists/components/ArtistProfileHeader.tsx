@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackIcon, PencilIcon, StarSmallIcon } from '@/components/icons/UiIcons';
+import { BackIcon, GearIcon, StarSmallIcon } from '@/components/icons/UiIcons';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { genreLabel, normalizeGenres } from '@/constants/music-genres';
@@ -19,8 +20,10 @@ export interface ArtistProfileHeaderProps {
   isFollowing?: boolean;
   onToggleFollow?: () => void;
   onBack?: () => void;
-  // Solo en el perfil propio si puede editarlo: lápiz arriba a la derecha
-  onEdit?: () => void;
+  // Solo en el perfil propio: engranaje arriba a la derecha que abre «Ajustes»
+  onOpenSettings?: () => void;
+  // Solo en el perfil propio: «Siguiendo» bajo el nombre, con la valoración a su lado
+  followingStat?: ReactNode;
 }
 
 export function getInitials(name: string): string {
@@ -43,7 +46,8 @@ export function ArtistProfileHeader({
   isFollowing = false,
   onToggleFollow,
   onBack,
-  onEdit,
+  onOpenSettings,
+  followingStat,
 }: ArtistProfileHeaderProps) {
   const insets = useSafeAreaInsets();
   const genreValues = normalizeGenres(genres);
@@ -60,8 +64,8 @@ export function ArtistProfileHeader({
         )}
         <View style={styles.coverActions}>
           {onBack ? <GlassIconButton icon={<BackIcon />} onPress={onBack} accessibilityLabel="Volver" /> : <View />}
-          {onEdit ? (
-            <GlassIconButton icon={<PencilIcon />} onPress={onEdit} accessibilityLabel="Editar perfil" />
+          {onOpenSettings ? (
+            <GlassIconButton icon={<GearIcon />} onPress={onOpenSettings} accessibilityLabel="Ajustes" />
           ) : null}
         </View>
       </View>
@@ -69,17 +73,43 @@ export function ArtistProfileHeader({
       <View style={styles.body}>
         <View style={styles.titleBlock}>
           <Text style={styles.name}>{name}</Text>
-          <View style={styles.data}>
-            {/* Sin valoraciones no se muestran 0 estrellas (PA Artista sin valoraciones) */}
-            {averageRating === null ? (
-              <Text style={typography.bodyLarge}>Aún sin valoraciones</Text>
-            ) : (
-              <View style={styles.rating} accessibilityLabel={`Valoración media ${averageRating.toFixed(1)} de 5`}>
-                <Text style={styles.ratingValue}>{averageRating.toFixed(1)}</Text>
-                <StarSmallIcon />
+          {followingStat ? (
+            // Perfil propio: «Siguiendo» y «Valoración» lado a lado, con el mismo formato
+            <View style={styles.stats}>
+              {followingStat}
+              <View
+                style={styles.stat}
+                accessibilityLabel={
+                  averageRating === null
+                    ? 'Aún sin valoraciones'
+                    : `Valoración media ${averageRating.toFixed(1)} de 5`
+                }
+              >
+                <Text style={typography.bodyMedium}>Valoración</Text>
+                {/* Sin valoraciones no se muestran 0 estrellas (PA Artista sin valoraciones) */}
+                {averageRating === null ? (
+                  <Text style={[typography.body, styles.statEmpty]}>Aún ninguna</Text>
+                ) : (
+                  <View style={styles.rating}>
+                    <Text style={typography.heading3}>{averageRating.toFixed(1)}</Text>
+                    <StarSmallIcon />
+                  </View>
+                )}
               </View>
-            )}
-          </View>
+            </View>
+          ) : (
+            <View style={styles.data}>
+              {/* Sin valoraciones no se muestran 0 estrellas (PA Artista sin valoraciones) */}
+              {averageRating === null ? (
+                <Text style={typography.bodyLarge}>Aún sin valoraciones</Text>
+              ) : (
+                <View style={styles.rating} accessibilityLabel={`Valoración media ${averageRating.toFixed(1)} de 5`}>
+                  <Text style={styles.ratingValue}>{averageRating.toFixed(1)}</Text>
+                  <StarSmallIcon />
+                </View>
+              )}
+            </View>
+          )}
           {onToggleFollow ? (
             <PillButton
               label={isFollowing ? 'Siguiendo' : 'Seguir'}
@@ -146,6 +176,11 @@ const styles = StyleSheet.create({
   },
   data: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stats: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 24 },
+  // Misma caja que «Siguiendo» (FollowingCounter): título y valor centrados
+  stat: { alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingVertical: 4 },
+  // Mismo alto que la línea del número (heading3) para que ambos bloques queden alineados
+  statEmpty: { lineHeight: 21 },
   ratingValue: {
     fontFamily: fonts.bold,
     fontSize: 16,

@@ -18,6 +18,12 @@ export function splitPostBody(body: string | null): { title: string | null; text
   return text ? { title: first.trim(), text } : { title: null, text: first.trim() };
 }
 
+// Línea bajo el nombre del autor: «Artista», o «Sala · Valencia» (sin ciudad, solo «Sala»)
+export function authorSubtitle(type: 'artist' | 'venue', city?: string | null): string {
+  if (type === 'artist') return 'Artista';
+  return city ? `Sala · ${city}` : 'Sala';
+}
+
 // Solo se muestran fotos: aún no hay reproductor de vídeo
 export function isImagePath(path: string): boolean {
   return !path.toLowerCase().endsWith('.mp4');

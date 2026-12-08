@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { fonts } from '@/theme/typography';
@@ -19,16 +19,48 @@ interface Props<K extends string> {
 }
 
 // «selector» y «selector iconos» del diseño: cápsula translúcida con la opción activa en blanco.
+// Con menos de tres iconos (perfil de sala) cada opción ocupa su parte del ancho
+// y la marca blanca se desliza hasta el icono que se toca.
 export function SegmentedControl<K extends string>({ options, value, onChange }: Props<K>) {
   const withIcons = options.some((option) => option.icon);
+  const sliding = withIcons && options.length < 3;
+  const selectedIndex = Math.max(0, options.findIndex((option) => option.key === value));
+  const [trackWidth, setTrackWidth] = useState(0);
+  const segmentWidth = trackWidth / options.length;
+  const [offset] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    Animated.spring(offset, {
+      toValue: selectedIndex * segmentWidth,
+      useNativeDriver: true,
+      bounciness: 4,
+      speed: 16,
+    }).start();
+  }, [offset, selectedIndex, segmentWidth]);
+
   return (
-    <View style={[styles.track, withIcons && styles.trackIcons]} accessibilityRole="tablist">
+    <View
+      style={[styles.track, withIcons && styles.trackIcons]}
+      accessibilityRole="tablist"
+      onLayout={sliding ? (e) => setTrackWidth(e.nativeEvent.layout.width) : undefined}
+    >
+      {sliding && trackWidth > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.indicator, { width: segmentWidth, transform: [{ translateX: offset }] }]}
+        />
+      ) : null}
       {options.map((option) => {
         const selected = option.key === value;
         return (
           <Pressable
             key={option.key}
-            style={[styles.option, withIcons ? styles.optionIcon : styles.optionText, selected && styles.selected]}
+            style={[
+              styles.option,
+              withIcons ? styles.optionIcon : styles.optionText,
+              sliding && styles.optionSliding,
+              selected && !sliding && styles.selected,
+            ]}
             onPress={() => onChange(option.key)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
@@ -55,6 +87,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 0,
   },
+  // Marca blanca deslizante (menos de tres iconos): ocupa una parte del ancho
+  indicator: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 100,
+    backgroundColor: colors.card,
+  },
   option: {
     borderRadius: 100,
     alignItems: 'center',
@@ -68,6 +109,10 @@ const styles = StyleSheet.create({
   optionIcon: {
     width: 86,
     height: 46,
+  },
+  optionSliding: {
+    flex: 1,
+    width: undefined,
   },
   selected: {
     backgroundColor: colors.card,

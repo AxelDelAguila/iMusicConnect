@@ -2,6 +2,7 @@ import { useMyArtists, type MyArtist } from '@/features/artists/api/get-my-artis
 import { useMyOrganizers } from '@/features/events/api/get-my-organizers';
 
 import { useSession } from '../api/use-session';
+import type { Organizer } from '@/features/events/types/event';
 import type { PostAuthor } from '@/features/posts/types/post';
 
 import { permissionsFrom, postAuthorsFrom, type Permissions } from '../roles';
@@ -11,6 +12,8 @@ export type UserAccess = Permissions & {
   artists: MyArtist[];
   // En nombre de quién puede publicar: artistas y salas
   postAuthors: PostAuthor[];
+  // Salas que gestiona (owner o admin)
+  venues: Organizer[];
   isLoading: boolean;
 };
 
@@ -27,6 +30,7 @@ export function useUserRole(): UserAccess {
     ...permissionsFrom(memberships),
     artists: artistList,
     postAuthors: postAuthorsFrom(memberships),
+    venues: memberships.organizers.filter((o) => o.type === 'venue'),
     isLoading: sessionLoading || (!!userId && (artists.isLoading || organizers.isLoading)),
   };
 }

@@ -67,6 +67,22 @@ export function TicketPin() {
   );
 }
 
+// Entrada (22×16, con margen para el trazo): la misma del pin del mapa, para el botón «Ver evento» de una publicación
+export function TicketIcon({ color = colors.ink, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={(size * 16) / 22} viewBox="9 12 22 16" fill="none">
+      <Path
+        d="M10 17C10.7956 17 11.5587 17.3161 12.1213 17.8787C12.6839 18.4413 13 19.2044 13 20C13 20.7956 12.6839 21.5587 12.1213 22.1213C11.5587 22.6839 10.7956 23 10 23V25C10 25.5304 10.2107 26.0391 10.5858 26.4142C10.9609 26.7893 11.4696 27 12 27H28C28.5304 27 29.0391 26.7893 29.4142 26.4142C29.7893 26.0391 30 25.5304 30 25V23C29.2044 23 28.4413 22.6839 27.8787 22.1213C27.3161 21.5587 27 20.7956 27 20C27 19.2044 27.3161 18.4413 27.8787 17.8787C28.4413 17.3161 29.2044 17 30 17V15C30 14.4696 29.7893 13.9609 29.4142 13.5858C29.0391 13.2107 28.5304 13 28 13H12C11.4696 13 10.9609 13.2107 10.5858 13.5858C10.2107 13.9609 10 14.4696 10 15V17Z"
+        stroke={color}
+        {...stroke}
+      />
+      <Path d="M21 13V15" stroke={color} {...stroke} />
+      <Path d="M21 25V27" stroke={color} {...stroke} />
+      <Path d="M21 19V21" stroke={color} {...stroke} />
+    </Svg>
+  );
+}
+
 // «atras» (20×20) del botón de volver
 export function BackIcon({ color = colors.ink, size = 20 }: IconProps) {
   return (
@@ -106,13 +122,15 @@ export function StarSmallIcon({ color = colors.ink }: IconProps) {
   );
 }
 
-// Estrella de contorno (16×16) de cada reseña: se pinta una por punto
-export function StarOutlineIcon({ color = colors.ink, size = 16 }: IconProps) {
+// Estrella (16×16) de las valoraciones: dorada si está marcada, solo contorno si no
+export function RatingStar({ filled, size = 16 }: { filled: boolean; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
       <Path
         d="M7.68333 1.53C7.71255 1.47097 7.75768 1.42129 7.81363 1.38655C7.86959 1.35181 7.93414 1.3334 8 1.3334C8.06586 1.3334 8.13041 1.35181 8.18636 1.38655C8.24232 1.42129 8.28745 1.47097 8.31667 1.53L9.85667 4.64933C9.95812 4.85464 10.1079 5.03227 10.2931 5.16697C10.4783 5.30167 10.6934 5.38941 10.92 5.42267L14.364 5.92667C14.4293 5.93612 14.4906 5.96365 14.541 6.00613C14.5914 6.04862 14.629 6.10437 14.6493 6.16707C14.6697 6.22978 14.6722 6.29694 14.6564 6.36096C14.6406 6.42498 14.6072 6.4833 14.56 6.52933L12.0693 8.95467C11.9051 9.11473 11.7822 9.31232 11.7112 9.53042C11.6403 9.74852 11.6234 9.98059 11.662 10.2067L12.25 13.6333C12.2615 13.6986 12.2545 13.7657 12.2297 13.8271C12.2049 13.8885 12.1633 13.9417 12.1097 13.9807C12.0561 14.0196 11.9927 14.0427 11.9266 14.0473C11.8605 14.0519 11.7945 14.0378 11.736 14.0067L8.65733 12.388C8.45448 12.2815 8.22879 12.2258 7.99967 12.2258C7.77055 12.2258 7.54485 12.2815 7.342 12.388L4.264 14.0067C4.20555 14.0376 4.1396 14.0515 4.07363 14.0468C4.00767 14.0421 3.94435 14.019 3.89086 13.9801C3.83738 13.9412 3.79589 13.8881 3.7711 13.8268C3.74632 13.7655 3.73924 13.6985 3.75067 13.6333L4.338 10.2073C4.3768 9.98115 4.35999 9.74893 4.28903 9.5307C4.21806 9.31246 4.09507 9.11477 3.93067 8.95467L1.44 6.53C1.3924 6.48402 1.35866 6.4256 1.34264 6.36138C1.32662 6.29717 1.32896 6.22975 1.34939 6.16679C1.36981 6.10384 1.40751 6.04789 1.45818 6.00532C1.50886 5.96275 1.57047 5.93527 1.636 5.926L5.07933 5.42267C5.30617 5.38967 5.52159 5.30204 5.70706 5.16732C5.89252 5.03261 6.04247 4.85485 6.144 4.64933L7.68333 1.53Z"
-        stroke={color}
+        fill={filled ? colors.gold : 'none'}
+        stroke={filled ? colors.goldStroke : colors.ink}
+        strokeOpacity={filled ? 1 : 0.6}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -170,6 +188,20 @@ export function TrashIcon({ color = colors.ink, size = 20 }: IconProps) {
 }
 
 // Lápiz: editar el perfil propio
+// Engranaje (24×24) del botón de ajustes del perfil propio (trazado del icono «settings» de Tabler, MIT)
+export function GearIcon({ color = colors.ink, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"
+        stroke={color}
+        {...stroke}
+      />
+      <Circle cx={12} cy={12} r={3} stroke={color} {...stroke} />
+    </Svg>
+  );
+}
+
 export function PencilIcon({ color = colors.ink, size = 20 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

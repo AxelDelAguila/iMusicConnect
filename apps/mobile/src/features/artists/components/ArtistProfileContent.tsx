@@ -1,4 +1,7 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+
+import { FollowingCounter } from '@/features/follows/components/FollowingCounter';
 
 import type { ArtistDetail } from '@/features/discovery/artist-api';
 
@@ -15,8 +18,12 @@ interface Props {
   onToggleFollow?: () => void;
   // Solo en el perfil propio: permite borrar publicaciones y fragmentos
   canDeleteContent?: boolean;
-  // Solo en el perfil propio si es owner/admin: abre «Editar perfil»
-  onEdit?: () => void;
+  // Solo en el perfil propio: engranaje que abre «Ajustes» (correo, editar perfil y cerrar sesión)
+  onOpenSettings?: () => void;
+  // Solo en el perfil propio: «Siguiendo» bajo el nombre con los artistas que sigue el usuario
+  showFollowing?: boolean;
+  // Solo en el perfil propio: tocar el autor de una publicación o canción abre el perfil público
+  linkToPublicProfile?: boolean;
 }
 
 // Contenido del perfil de artista (diseño «PERFIL ARTISTA»): cabecera, conciertos y publicaciones.
@@ -28,7 +35,9 @@ export function ArtistProfileContent({
   isFollowing,
   onToggleFollow,
   canDeleteContent = false,
-  onEdit,
+  onOpenSettings,
+  showFollowing = false,
+  linkToPublicProfile = false,
 }: Props) {
   return (
     <>
@@ -42,7 +51,8 @@ export function ArtistProfileContent({
         isFollowing={isFollowing}
         onToggleFollow={onToggleFollow}
         onBack={onBack}
-        onEdit={onEdit}
+        onOpenSettings={onOpenSettings}
+        followingStat={showFollowing ? <FollowingCounter /> : undefined}
       />
       <View style={styles.sections}>
         <ArtistConcerts upcoming={detail.events} past={detail.pastEvents} />
@@ -52,6 +62,11 @@ export function ArtistProfileContent({
           artistAvatarUrl={detail.profile.avatar_url}
           reviews={detail.reviews}
           canDelete={canDeleteContent}
+          onPressAuthor={
+            linkToPublicProfile
+              ? () => router.push({ pathname: '/artists/[id]', params: { id: artistId } })
+              : undefined
+          }
         />
       </View>
     </>

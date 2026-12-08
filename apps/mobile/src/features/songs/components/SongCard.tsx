@@ -1,11 +1,10 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { LinkIcon } from '@/components/icons/FormIcons';
-import { TrashIcon } from '@/components/icons/UiIcons';
+import { LinkIcon, MusicNoteIcon } from '@/components/icons/FormIcons';
 import { PillButton } from '@/components/ui/PillButton';
-import { getInitials } from '@/features/artists/components/ArtistProfileHeader';
-import { formatTimeAgo } from '@/features/posts/format';
-import { colors } from '@/theme/colors';
+import { postCardFrame } from '@/features/posts/components/card-style';
+import { PostAuthorHeader } from '@/features/posts/components/PostAuthorHeader';
+import { authorSubtitle } from '@/features/posts/format';
 import { typography } from '@/theme/typography';
 
 import type { Song } from '../types/song';
@@ -20,8 +19,12 @@ interface Props {
   onOpenSpotify: () => void;
   // Solo en el perfil propio: muestra la papelera para borrar el fragmento
   onDelete?: () => void;
+  // Tocar la foto o el nombre abre el perfil público del artista (desde el perfil propio)
+  onPressAuthor?: () => void;
 }
 
+// Canción publicada: misma tarjeta que una publicación, con el audio y el enlace
+// de Spotify como botones abajo («Escuchar canción» y «Link»).
 export function SongCard({
   song,
   artistName,
@@ -31,84 +34,36 @@ export function SongCard({
   onTogglePlayback,
   onOpenSpotify,
   onDelete,
+  onPressAuthor,
 }: Props) {
   return (
-    <View style={styles.card}>
-      <View style={styles.author}>
-        {artistAvatarUrl ? (
-          <Image
-            source={{ uri: artistAvatarUrl }}
-            style={styles.avatar}
-          />
-        ) : (
-          <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Text style={styles.initials}>
-              {getInitials(artistName)}
-            </Text>
-          </View>
-        )}
-
-        <Text
-          style={[typography.bodyMedium, styles.flex]}
-          numberOfLines={1}
-        >
-          {artistName}
-        </Text>
-
-        <Text style={[typography.body, styles.muted]}>
-          {formatTimeAgo(song.created_at)}
-        </Text>
-
-        {onDelete ? (
-          <Pressable
-            onPress={onDelete}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Borrar fragmento"
-          >
-            <TrashIcon />
-          </Pressable>
-        ) : null}
-      </View>
+    <View style={postCardFrame}>
+      <PostAuthorHeader
+        name={artistName}
+        avatarUrl={artistAvatarUrl}
+        subtitle={authorSubtitle('artist')}
+        createdAt={song.created_at}
+        onPress={onPressAuthor}
+        onDelete={onDelete}
+        deleteLabel="Borrar fragmento"
+      />
 
       <View style={styles.content}>
-        <Text style={typography.bodyLarge}>
-          {song.title}
-        </Text>
+        <Text style={typography.bodyLarge}>{song.title}</Text>
+        {song.description ? <Text style={typography.body}>{song.description}</Text> : null}
+      </View>
 
-        {song.description ? (
-          <Text style={typography.body}>
-            {song.description}
-          </Text>
-        ) : null}
-
+      <View style={styles.actions}>
         <PillButton
-          label={
-            isLoading
-              ? 'Cargando audio...'
-              : isPlaying
-                ? 'Pausar'
-                : 'Escuchar ahora'
-          }
-          outlined
+          label={isLoading ? 'Cargando audio…' : isPlaying ? 'Pausar' : 'Escuchar canción'}
+          accent
+          icon={<MusicNoteIcon />}
           onPress={() => {
             if (!isLoading) onTogglePlayback();
           }}
-          style={styles.listenButton}
         />
-
         {song.spotify_url ? (
-          <Pressable
-            style={styles.spotify}
-            onPress={onOpenSpotify}
-            accessibilityRole="link"
-          >
-            <LinkIcon />
-
-            <Text style={typography.body}>
-              Escuchar en Spotify
-            </Text>
-          </Pressable>
+          <PillButton label="Link" accent icon={<LinkIcon />} onPress={onOpenSpotify} />
         ) : null}
       </View>
     </View>
@@ -116,43 +71,6 @@ export function SongCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  flex: { flex: 1 },
-  author: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-  },
-  avatarPlaceholder: {
-    backgroundColor: colors.brand02,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: {
-    ...typography.body,
-    color: colors.white,
-  },
-  muted: { opacity: 0.6 },
-  content: {
-    padding: 16,
-    gap: 16,
-  },
-  listenButton: {
-    alignSelf: 'flex-start',
-  },
-  spotify: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 8,
-  },
+  content: { paddingHorizontal: 16, gap: 16 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
 });
