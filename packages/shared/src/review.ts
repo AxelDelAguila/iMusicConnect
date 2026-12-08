@@ -7,6 +7,17 @@ export type ReviewRating = 1 | 2 | 3 | 4 | 5;
  * Objeto sobre el cuál se deja la reseña
  */
 export type ReviewTargetType = 'event' | 'album' | 'track';
+
+/**
+ * Objetivo de un resumen de IA. Además de las reseñas directas (evento,
+ * álbum, canción), un artista agrupa las reseñas de sus últimos eventos.
+ */
+export type ReviewSummaryTargetType = ReviewTargetType | 'artist';
+
+/**
+ * Nº de eventos pasados del artista cuyas reseñas alimentan su resumen.
+ */
+export const ARTIST_SUMMARY_EVENT_LIMIT = 5;
 /**
  * Entidad de Reseña polimórfica (reflejo de la base de datos) | Un review general para cada objeto reseñable
  */
@@ -80,17 +91,18 @@ export const MIN_VALID_REVIEWS_FOR_SUMMARY = 1;
 export type AIReviewSummaryErrorCode =
   | 'UNAUTHORIZED'         // token inválido o ausente
   | 'TARGET_NOT_FOUND'     // el evento/álbum/track no existe
-  | 'NO_REVIEWS'           // PA 1006: 0 reseñas -> la UI oculta el botón
+  | 'NO_REVIEWS'           // PA 1006: 0 reseñas -> la UI muestra el estado vacío
   | 'INSUFFICIENT_REVIEWS' // PA 1003: menos de MIN_VALID_REVIEWS_FOR_SUMMARY
+  | 'SUMMARY_NOT_FOUND'    // no hay aún resumen guardado para ese objetivo
   | 'AI_UNAVAILABLE';      // PA 1007: fallo del proveedor de IA
 
 /**
- * GET /api/review-summary/:targetType/:targetId/status
+ * GET /api/review-summary/status/:targetType/:targetId
  * El cliente lo consulta al montar la ficha para decidir si el botón
- * "Resumen de opiniones" se muestra, se deshabilita o se oculta.
+ * "Generar resumen con IA" se muestra o se deshabilita.
  */
 export interface AIReviewSummaryStatusDTO {
-  targetType: ReviewTargetType;
+  targetType: ReviewSummaryTargetType;
   targetId: string;
   /** Reseñas CON comentario válido disponible para resumir */
   validReviewCount: number;

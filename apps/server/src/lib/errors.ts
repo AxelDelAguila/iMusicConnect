@@ -10,6 +10,7 @@ export class AIError extends Error {
       | 'TARGET_NOT_FOUND'
       | 'NO_REVIEWS'
       | 'INSUFFICIENT_REVIEWS'
+      | 'SUMMARY_NOT_FOUND'
       | 'AI_UNAVAILABLE',
     public status: number,
     message: string,

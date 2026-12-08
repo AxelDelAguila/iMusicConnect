@@ -65,7 +65,7 @@ export function ArtistContentTabs({
           onPressAuthor={onPressAuthor}
         />
       ) : null}
-      {tab === 'reviews' ? <ArtistReviews reviews={reviews} /> : null}
+      {tab === 'reviews' ? <ArtistReviews artistId={artistId} reviews={reviews} /> : null}
     </View>
   );
 }

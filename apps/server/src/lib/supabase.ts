@@ -63,6 +63,36 @@ export async function sbGet<T>(
   return body as T[];
 }
 
+/**
+ * PATCH por id. Lo usamos para actualizar el resumen existente en vez de
+ * insertar otra fila: la constraint UNIQUE con columnas NULL no deduplica y
+ * un upsert acabaría creando duplicados.
+ */
+export async function sbUpdate<T>(
+  table: string,
+  id: string,
+  values: Record<string, unknown>,
+): Promise<T[]> {
+  const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
+  url.searchParams.set('id', `eq.${id}`);
+  const response = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      ...restHeaders(true),
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(values),
+  });
+  const body = await parseBody(response);
+  if (!response.ok) {
+    throw new SupabaseRestError(
+      response.status,
+      `PostgREST PATCH ${table}: ${JSON.stringify(body)}`,
+    );
+  }
+  return body as T[];
+}
+
 /** Llamada a una función RPC: POST /rest/v1/rpc/<fn> */
 export async function sbRpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {

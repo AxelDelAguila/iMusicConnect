@@ -38,7 +38,7 @@ export function EventReviews({ eventId }: Props) {
         ) : null}
       </View>
 
-      {/* Generar el resumen de IA, encima de la lista (se oculta solo si no hay reseñas o no hay sesión) */}
+      {/* Resumen con IA, encima de la lista: explica por qué no está disponible si no hay opiniones */}
       <ReviewSummaryCard targetType="event" targetId={eventId} />
 
       {isLoading ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
