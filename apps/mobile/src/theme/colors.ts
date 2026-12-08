@@ -9,6 +9,7 @@ export const colors = {
   navGlass: 'rgba(255, 255, 255, 0.6)', // Barra de navegación translúcida
   gold: '#FFC21A', // Estrellas marcadas de una valoración
   goldStroke: '#A86B00', // Borde de las estrellas doradas: se distinguen sobre el degradado naranja
+  aiBorder: '#2E9E5B', // Contorno de la tarjeta del resumen de IA
 
   // Mockup anterior: se irán sustituyendo al pasar cada pantalla al diseño final
   cover: '#DDA86E',

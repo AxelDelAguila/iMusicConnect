@@ -211,6 +211,9 @@ const styles = StyleSheet.create({
     container: {
         backgroundColor: colors.card,
         borderRadius: 20,
+        // Contorno verde para distinguir el resumen de IA de las reseñas de usuarios
+        borderWidth: 2,
+        borderColor: colors.aiBorder,
         padding: 16,
         gap: 8,
     },
