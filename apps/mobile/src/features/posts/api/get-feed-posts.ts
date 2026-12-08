@@ -9,7 +9,7 @@ const MAX_POSTS = 30;
 // Publicación con su autor para el feed: un artista o una sala
 export type FeedPost = Post & {
   artist_profiles: { name: string; avatar_url: string | null } | null;
-  venues: { name: string; avatar_url: string | null } | null;
+  venues: { name: string; avatar_url: string | null; city: string | null } | null;
 };
 
 // Últimas publicaciones de artistas y salas. Con artistIds, solo las de esos artistas
@@ -17,7 +17,7 @@ export type FeedPost = Post & {
 export async function getFeedPosts(artistIds: readonly string[] | null): Promise<FeedPost[]> {
   let query = supabase
     .from('posts')
-    .select('*, artist_profiles(name, avatar_url), venues(name, avatar_url)')
+    .select('*, artist_profiles(name, avatar_url), venues(name, avatar_url, city)')
     .order('created_at', { ascending: false })
     .limit(MAX_POSTS);
   if (artistIds) query = query.in('artist_profile_id', [...artistIds]);

@@ -19,6 +19,8 @@ interface Props {
     artistAvatarUrl: string | null;
     // Perfil propio: cada fragmento tiene la opción de borrarlo
     canDelete?: boolean;
+    // Perfil propio: tocar el autor abre el perfil público del artista
+    onPressAuthor?: () => void;
 }
 
 export function ArtistSongs({
@@ -26,6 +28,7 @@ export function ArtistSongs({
     artistName,
     artistAvatarUrl,
     canDelete = false,
+    onPressAuthor,
 }: Props) {
     const songs = useArtistSongs(artistId);
     const playback = useAudioPlayback();
@@ -92,14 +95,12 @@ export function ArtistSongs({
                 </Text>
             ) : null}
 
-            {songs.data.map((song, index) => {
+            {songs.data.map((song) => {
                 const isActive = playback.activeSongId === song.id;
 
                 return (
-                    <View key={song.id} style={styles.list}>
-                        {index > 0 ? <View style={styles.divider} /> : null}
-
                         <SongCard
+                            key={song.id}
                             song={song}
                             artistName={artistName}
                             artistAvatarUrl={artistAvatarUrl}
@@ -111,13 +112,13 @@ export function ArtistSongs({
                                     void openSpotify(song.spotify_url);
                                 }
                             }}
+                            onPressAuthor={onPressAuthor}
                             onDelete={
                                 canDelete && !deleteSong.isPending
                                     ? () => setToDelete(song)
                                     : undefined
                             }
                         />
-                    </View>
                 );
             })}
 
@@ -134,11 +135,8 @@ export function ArtistSongs({
 }
 
 const styles = StyleSheet.create({
-    list: { gap: 24 },
-    divider: {
-        height: 1,
-        backgroundColor: 'rgba(255, 255, 255, 0.6)',
-    },
+    // Mismas tarjetas que las publicaciones: el hueco basta para separarlas
+    list: { gap: 16 },
     error: {
         color: colors.danger,
     },

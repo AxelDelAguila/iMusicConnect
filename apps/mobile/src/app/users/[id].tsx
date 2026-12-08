@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFollowUser } from '@/features/follows/hooks/useFollowUser';
+import { RatingStars } from '@/components/ui/RatingStars';
+import { postCardFrame } from '@/features/posts/components/card-style';
 import { FollowButton } from '@/features/follows/components/FollowButton';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme/colors';
@@ -290,11 +292,7 @@ export default function UserProfileScreen() {
                           : 'Reseña'}
                 </Text>
 
-                <Text style={styles.reviewRating}>
-
-                  {'★'.repeat(review.rating)}
-                  {'☆'.repeat(5 - review.rating)}
-                </Text>
+                <RatingStars rating={review.rating} size={20} />
 
                 {review.comment && (
                   <Text style={styles.bio}>{review.comment}</Text>
@@ -399,17 +397,8 @@ const styles = StyleSheet.create({
     marginTop: 20,
     gap: 12,
   },
-  reviewCard: {
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    gap: 8,
-  },
-  reviewRating: {
-    fontSize: 20,
-    color: colors.accent,
-  },
+  // Misma tarjeta que las publicaciones (blanca con sombra)
+  reviewCard: { ...postCardFrame, paddingHorizontal: 16, gap: 8 },
   reviewTarget: {
     fontSize: 16,
     fontWeight: '600',

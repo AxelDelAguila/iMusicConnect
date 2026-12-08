@@ -7,6 +7,8 @@ export const colors = {
   danger: '#780116', // naranjas/naranja5: acciones de cuenta («Cerrar sesión»)
   card: '#FFFFFF', // Fondo de tarjetas
   navGlass: 'rgba(255, 255, 255, 0.6)', // Barra de navegación translúcida
+  gold: '#FFC21A', // Estrellas marcadas de una valoración
+  goldStroke: '#A86B00', // Borde de las estrellas doradas: se distinguen sobre el degradado naranja
 
   // Mockup anterior: se irán sustituyendo al pasar cada pantalla al diseño final
   cover: '#DDA86E',

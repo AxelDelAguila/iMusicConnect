@@ -1,12 +1,9 @@
-import { router } from 'expo-router';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { PencilIcon } from '@/components/icons/UiIcons';
+import { GearIcon } from '@/components/icons/UiIcons';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
-import { PillButton } from '@/components/ui/PillButton';
 import { getInitials } from '@/features/artists/components/ArtistProfileHeader';
-import { useFollowedArtists } from '@/features/follows/api/get-followed-artists';
-import { useFollows } from '@/features/follows/FollowsContext';
+import { FollowingCounter } from '@/features/follows/components/FollowingCounter';
 import { useLocation } from '@/hooks/useLocation';
 import { colors } from '@/theme/colors';
 import { fonts, typography } from '@/theme/typography';
@@ -16,26 +13,24 @@ import { ProfileField } from './ProfileField';
 
 interface Props {
   profile: MyProfile | undefined;
-  email: string | undefined;
-  // Lápiz arriba a la derecha: abre «Editar perfil»
-  onEdit?: () => void;
+  // Engranaje arriba a la derecha: abre «Ajustes» (correo, editar perfil y cerrar sesión)
+  onOpenSettings?: () => void;
 }
 
 const AVATAR_SIZE = 140;
 
-// «PERFIL USUARIO OYENTE» del diseño: foto, nombre, correo, ubicación y artistas que sigues.
+// «PERFIL USUARIO OYENTE» del diseño: foto, nombre con «Siguiendo» debajo y ubicación.
+// El correo está en «Ajustes».
 // Sin «Gustos musicales» (aún no se guardan).
-export function ListenerProfile({ profile, email, onEdit }: Props) {
+export function ListenerProfile({ profile, onOpenSettings }: Props) {
   const { city } = useLocation();
-  const { followedIds, isLoading: followsLoading } = useFollows();
-  const followed = useFollowedArtists(followedIds);
   const name = profile?.display_name || profile?.username || 'Tu perfil';
 
   return (
     <View style={styles.container}>
-      {onEdit ? (
+      {onOpenSettings ? (
         <View style={styles.edit}>
-          <GlassIconButton icon={<PencilIcon />} onPress={onEdit} accessibilityLabel="Editar perfil" />
+          <GlassIconButton icon={<GearIcon />} onPress={onOpenSettings} accessibilityLabel="Ajustes" />
         </View>
       ) : null}
       <View style={styles.identity}>
@@ -47,30 +42,12 @@ export function ListenerProfile({ profile, email, onEdit }: Props) {
           </View>
         )}
         <Text style={[typography.display, styles.center]}>{name}</Text>
+        <FollowingCounter />
       </View>
 
-      {email ? <ProfileField label="Correo" value={email} muted /> : null}
       {/* Ciudad actual del móvil, como en «Cerca de mí» */}
       <ProfileField label="Ubicación" value={city ?? 'Sin ubicación'} />
 
-      <ProfileField label="Artistas que sigues">
-        {followsLoading || (followed.isLoading && followedIds.length > 0) ? (
-          <ActivityIndicator color={colors.ink} style={styles.loader} />
-        ) : followed.data?.length ? (
-          <View style={styles.chips}>
-            {followed.data.map((artist) => (
-              <PillButton
-                key={artist.id}
-                label={artist.name}
-                outlined
-                onPress={() => router.push({ pathname: '/artists/[id]', params: { id: artist.id } })}
-              />
-            ))}
-          </View>
-        ) : (
-          <Text style={typography.body}>Aún no sigues a ningún artista.</Text>
-        )}
-      </ProfileField>
     </View>
   );
 }
@@ -87,6 +64,4 @@ const styles = StyleSheet.create({
   },
   initials: { fontFamily: fonts.semiBold, fontSize: 48, color: colors.white },
   center: { textAlign: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  loader: { alignSelf: 'flex-start' },
 });

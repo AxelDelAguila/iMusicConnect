@@ -12,6 +12,7 @@ import { FollowedArtistsStrip } from '@/features/follows/components/FollowedArti
 import { useFollows } from '@/features/follows/FollowsContext';
 import { useFeedPosts } from '@/features/posts/api/get-feed-posts';
 import { PostCard } from '@/features/posts/components/PostCard';
+import { authorSubtitle } from '@/features/posts/format';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 
@@ -83,13 +84,16 @@ export default function DiscoverScreen() {
             </View>
           }
           ListEmptyComponent={renderEmpty()}
-          ItemSeparatorComponent={() => <View style={styles.divider} />}
           renderItem={({ item }) => (
             <PostCard
+              framed
               post={item}
               artistName={item.artist_profiles?.name ?? item.venues?.name ?? 'Artista'}
               artistAvatarUrl={item.artist_profiles?.avatar_url ?? item.venues?.avatar_url ?? null}
-              // Solo los artistas tienen perfil: en una sala, tocar el nombre no hace nada
+              authorSubtitle={
+                item.artist_profile_id ? authorSubtitle('artist') : authorSubtitle('venue', item.venues?.city)
+              }
+              // Solo los artistas tienen perfil público: en una sala, tocar el nombre no hace nada
               onPressAuthor={
                 item.artist_profile_id
                   ? () => router.push({ pathname: '/artists/[id]', params: { id: item.artist_profile_id! } })
@@ -105,9 +109,9 @@ export default function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  list: { paddingHorizontal: 16, paddingTop: 16, gap: 24 },
-  header: { gap: 24 },
-  divider: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.6)' },
+  // Las tarjetas ya separan cada publicación: basta un hueco entre ellas
+  list: { paddingHorizontal: 16, paddingTop: 16, gap: 16 },
+  header: { gap: 24, marginBottom: 8 },
   message: { marginTop: 32, alignItems: 'center', gap: 16, paddingHorizontal: 16 },
   center: { textAlign: 'center' },
 });

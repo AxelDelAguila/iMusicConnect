@@ -15,7 +15,8 @@ export function padToColumns<T>(items: T[]): (T | null)[] {
 
 // «grid artistas» del diseño: tres columnas de foto redonda y nombre; cada una abre su perfil.
 // Para listas cortas dentro de un ScrollView (p. ej. el cartel de un evento).
-export function ArtistGrid({ artists }: { artists: GridArtist[] }) {
+// onOpen se llama antes de abrir el perfil (p. ej. para cerrar la ventana donde está la cuadrícula).
+export function ArtistGrid({ artists, onOpen }: { artists: GridArtist[]; onOpen?: () => void }) {
   const cells = padToColumns(artists);
   const rows = Array.from({ length: cells.length / ARTIST_GRID_COLUMNS }, (_, i) =>
     cells.slice(i * ARTIST_GRID_COLUMNS, (i + 1) * ARTIST_GRID_COLUMNS),
@@ -31,7 +32,10 @@ export function ArtistGrid({ artists }: { artists: GridArtist[] }) {
                 key={artist.id}
                 name={artist.name}
                 avatarUrl={artist.avatarUrl}
-                onPress={() => router.push({ pathname: '/artists/[id]', params: { id: artist.id } })}
+                onPress={() => {
+                  onOpen?.();
+                  router.push({ pathname: '/artists/[id]', params: { id: artist.id } });
+                }}
               />
             ) : (
               <View key={`hueco-${index}`} style={styles.empty} />

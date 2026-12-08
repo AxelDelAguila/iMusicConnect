@@ -8,7 +8,7 @@ interface Props {
   label: string;
   onPress: () => void;
   // dark: pastilla negra (acción principal). light: pastilla blanca (secundaria, p. ej. «Poner reseña»).
-  // danger: solo texto rojo, sin fondo («Cerrar sesión»)
+  // danger: texto rojo con borde del mismo color, sin fondo («Cerrar sesión»)
   variant?: 'dark' | 'light' | 'danger';
   // A todo el ancho (por defecto) o ajustado a su contenido («Saber más» del evento)
   compact?: boolean;
@@ -35,6 +35,7 @@ export function CtaButton({
         styles.button,
         variant === 'dark' && styles.dark,
         variant === 'light' && styles.light,
+        variant === 'danger' && styles.danger,
         compact && styles.compact,
         (pressed || inactive) && styles.dimmed,
       ]}
@@ -69,6 +70,7 @@ const styles = StyleSheet.create({
   },
   dark: { backgroundColor: colors.ink },
   light: { backgroundColor: colors.card },
+  danger: { borderWidth: 1, borderColor: colors.danger },
   compact: {
     alignSelf: 'flex-start',
     paddingHorizontal: 16,
