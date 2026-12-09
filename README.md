@@ -34,7 +34,7 @@ Comprobación rápida si no sale:
 
 - `npm run dev:server` arrancado.
 - `EXPO_PUBLIC_SERVER_URL` en `apps/mobile/.env`: si lo defines, usa la **IP local del PC** (no `localhost` en móvil físico); si falta o es `localhost`, la app toma la IP de Metro automáticamente. Reinicia con `npx expo start --clear`.
-- `apps/server/.env` con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_PROVIDER=nvidia`, `NVIDIA_API_KEY` y un `AI_MODEL` válido de NVIDIA NIM (por defecto `z-ai/glm-5.3-flash`).
+- `apps/server/.env` con `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_PROVIDER=nvidia`, `NVIDIA_API_KEY` y un `AI_MODEL` válido de NVIDIA NIM (por defecto `nvidia/nemotron-3.5-bolt-e4b`).
 
 El resumen queda guardado en Supabase: al salir y volver a la ficha (o al reiniciar la app) se recupera con un GET, sin volver a llamar a la IA mientras no haya reseñas nuevas.
 

@@ -6,7 +6,7 @@
  *
  * Variables de entorno (apps/server/.env):
  *   AI_PROVIDER      -> "nvidia" (por defecto)
- *   AI_MODEL         -> por defecto "z-ai/glm-5.3-flash"
+ *   AI_MODEL         -> por defecto "nvidia/nemotron-3.5-bolt-e4b"
  *   NVIDIA_API_KEY   -> obligatoria (nvapi-...)
  *   NVIDIA_BASE_URL  -> por defecto https://integrate.api.nvidia.com/v1
  */
@@ -20,7 +20,7 @@ const AI_PROVIDER: AIProviderKind =
 const NVIDIA_BASE_URL =
   process.env.NVIDIA_BASE_URL ?? 'https://integrate.api.nvidia.com/v1';
 const NVIDIA_API_KEY = process.env.NVIDIA_API_KEY ?? '';
-const AI_MODEL = process.env.AI_MODEL ?? 'z-ai/glm-5.3-flash';
+const AI_MODEL = process.env.AI_MODEL ?? 'nvidia/nemotron-3.5-bolt-e4b';
 
 const MAX_REVIEWS_IN_PROMPT = 60;
 
@@ -53,7 +53,10 @@ function buildUserPrompt(reviews: string[]): string {
 
 // ---------------------------------------------------------------------------
 // Proveedor NVIDIA NIM (endpoint compatible con OpenAI)
-// Docs: https://build.nvidia.com/z-ai/glm-5-3-flash
+// Modelo por defecto: nemotron-3.5-bolt-e4b (~7 s por resumen). z-ai/glm-5.3-flash
+// tardaba ~3 min en el free tier y la app parecía colgada; los modelos de
+// razonamiento (p. ej. nemotron-3.5-lightning) gastan los tokens pensando y no
+// devuelven el JSON.
 // ---------------------------------------------------------------------------
 
 async function withNvidia(input: GenerateSummaryInput): Promise<ProviderOutput> {
@@ -78,18 +81,16 @@ async function withNvidia(input: GenerateSummaryInput): Promise<ProviderOutput> 
         model: AI_MODEL,
         temperature: 0.2,
         max_tokens: 1024,
-        // GLM-5.3-Flash razona por defecto con presupuesto "max"; para resumir
-        // no hace falta tanto y así responde antes.
+        // Si el modelo razona, que lo haga poco: para resumir no hace falta.
         reasoning_effort: 'low',
         messages: [
           { role: 'system', content: SYSTEM_PROMPT },
           { role: 'user', content: buildUserPrompt(input.reviews) },
         ],
       }),
-      // El free tier de NIM sirve el modelo muy throttled (~1 token/s primer
-      // intento: 2-3 min por respuesta medidas con curl). Si aborta antes,
-      // se registra la llamada y la respuesta queda en la caché del service.
-      signal: AbortSignal.timeout(300_000),
+      // Con el modelo por defecto tarda segundos; si pasa de 60 s es que NIM está
+      // saturado y es mejor mostrar el error que dejar la app cargando.
+      signal: AbortSignal.timeout(60_000),
     });
   } catch {
     throw new AIError('AI_UNAVAILABLE', 503, 'No se ha podido generar el resumen, inténtalo más tarde');
