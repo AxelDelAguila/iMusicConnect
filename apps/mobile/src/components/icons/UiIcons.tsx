@@ -175,6 +175,20 @@ export function StarIcon({ color = colors.ink, size = 24 }: IconProps) {
   );
 }
 
+// Interruptores de opciones (pestaña «Opciones» del perfil propio)
+export function SlidersIcon({ color = colors.ink, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M3 7H10M18 7H21" stroke={color} {...stroke} />
+      <Path d="M3 12H5M13 12H21" stroke={color} {...stroke} />
+      <Path d="M3 17H12M20 17H21" stroke={color} {...stroke} />
+      <Circle cx={14} cy={7} r={2.25} stroke={color} {...stroke} />
+      <Circle cx={9} cy={12} r={2.25} stroke={color} {...stroke} />
+      <Circle cx={16} cy={17} r={2.25} stroke={color} {...stroke} />
+    </Svg>
+  );
+}
+
 // Papelera: borrar una publicación o un fragmento propio
 export function TrashIcon({ color = colors.ink, size = 20 }: IconProps) {
   return (

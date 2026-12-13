@@ -19,11 +19,12 @@ interface Props<K extends string> {
 }
 
 // «selector» y «selector iconos» del diseño: cápsula translúcida con la opción activa en blanco.
-// Con menos de tres iconos (perfil de sala) cada opción ocupa su parte del ancho
+// Con tres iconos cada hueco mide 86 px y la activa se pinta fija; con cualquier otro
+// número (2 en la sala, 4 en artista con «Opciones») las opciones se reparten el ancho
 // y la marca blanca se desliza hasta el icono que se toca.
 export function SegmentedControl<K extends string>({ options, value, onChange }: Props<K>) {
   const withIcons = options.some((option) => option.icon);
-  const sliding = withIcons && options.length < 3;
+  const sliding = withIcons && options.length !== 3;
   const selectedIndex = Math.max(0, options.findIndex((option) => option.key === value));
   const [trackWidth, setTrackWidth] = useState(0);
   const segmentWidth = trackWidth / options.length;

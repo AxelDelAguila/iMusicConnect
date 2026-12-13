@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackIcon, GearIcon, StarSmallIcon } from '@/components/icons/UiIcons';
+import { CtaButton } from '@/components/ui/CtaButton';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { genreLabel, normalizeGenres } from '@/constants/music-genres';
@@ -24,6 +25,9 @@ export interface ArtistProfileHeaderProps {
   onOpenSettings?: () => void;
   // Solo en el perfil propio: «Siguiendo» bajo el nombre, con la valoración a su lado
   followingStat?: ReactNode;
+  // Solo en el perfil público ajeno y si acepta contrataciones: botón «Contratar artista»
+  showBookButton?: boolean;
+  onBook?: () => void;
 }
 
 export function getInitials(name: string): string {
@@ -48,6 +52,8 @@ export function ArtistProfileHeader({
   onBack,
   onOpenSettings,
   followingStat,
+  showBookButton = false,
+  onBook,
 }: ArtistProfileHeaderProps) {
   const insets = useSafeAreaInsets();
   const genreValues = normalizeGenres(genres);
@@ -128,6 +134,9 @@ export function ArtistProfileHeader({
               </View>
             ))}
           </View>
+        ) : null}
+        {showBookButton && onBook ? (
+          <CtaButton label="Contratar artista" onPress={onBook} />
         ) : null}
       </View>
     </View>

@@ -14,6 +14,7 @@ import {
   profileUnavailableTexts,
 } from '@/features/artists/components/ProfileStatusMessage';
 import { useArtistPage } from '@/features/artists/hooks/useArtistPage';
+import { useUserRole } from '@/features/auth/hooks/use-user-role';
 import { useFollows } from '@/features/follows/FollowsContext';
 import { colors } from '@/theme/colors';
 
@@ -28,6 +29,8 @@ export default function ArtistProfileScreen() {
   const { detail, status, retry } = useArtistPage(id);
   const insets = useSafeAreaInsets();
   const { isFollowing, follow, unfollow } = useFollows();
+  // Para no ofrecer «Contratar artista» a quien gestiona este mismo artista
+  const access = useUserRole();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [confirmUnfollowVisible, setConfirmUnfollowVisible] = useState(false);
 
@@ -62,6 +65,12 @@ export default function ArtistProfileScreen() {
 
   const artistId = id;
   const artistName = detail.profile.name;
+  // «Contratar artista»: solo en fichas ajenas que aceptan contrataciones
+  const isOwnManagedArtist = access.artists.some(
+    (artist) =>
+      artist.id === artistId && (artist.role === 'owner' || artist.role === 'admin'),
+  );
+  const showBookButton = detail.profile.is_available_for_booking && !isOwnManagedArtist;
 
   // El botón cambia al instante, sin recargar el perfil (PA Seguir desde su perfil)
   async function handleFollow() {
@@ -124,6 +133,10 @@ export default function ArtistProfileScreen() {
           isFollowing={following}
           onToggleFollow={handleToggleFollow}
           onBack={() => router.back()}
+          showBookButton={showBookButton}
+          onBook={() =>
+            router.push({ pathname: '/artist/[id]/book', params: { id: artistId } })
+          }
         />
       </ScrollView>
 

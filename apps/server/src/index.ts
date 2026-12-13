@@ -14,6 +14,10 @@ app.use(express.json());
 import { aiRouter } from './routes/ai.js';
 app.use('/api', aiRouter);
 
+// Feature: Solicitudes de contratación de artistas (mock de correo)
+import { bookingRouter } from './routes/booking.js';
+app.use('/api', bookingRouter);
+
 // Ruta principal de prueba
 app.get('/', (req: Request, res: Response) => {
   res.json({

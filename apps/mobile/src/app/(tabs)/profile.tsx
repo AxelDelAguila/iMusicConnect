@@ -53,7 +53,12 @@ export default function ProfileScreen() {
     <ScreenBackground>
       {ownArtist ? (
         <ScrollView contentContainerStyle={[styles.artistContent, { paddingBottom: tabBarSpace }]}>
-          <OwnArtistProfile artistId={ownArtist.id} onOpenSettings={openSettings} />
+          <OwnArtistProfile
+            artistId={ownArtist.id}
+            onOpenSettings={openSettings}
+            // «Opciones» (contrataciones): solo quien gestiona el artista (owner/admin)
+            showBookingOptions={ownArtist.role === 'owner' || ownArtist.role === 'admin'}
+          />
         </ScrollView>
       ) : (
         <SafeAreaView style={styles.flex} edges={['top']}>
@@ -78,7 +83,15 @@ function ListenerWithData({ userId, onOpenSettings }: { userId: string; onOpenSe
   return <ListenerProfile profile={profile.data} onOpenSettings={onOpenSettings} />;
 }
 
-function OwnArtistProfile({ artistId, onOpenSettings }: { artistId: string; onOpenSettings: () => void }) {
+function OwnArtistProfile({
+  artistId,
+  onOpenSettings,
+  showBookingOptions = false,
+}: {
+  artistId: string;
+  onOpenSettings: () => void;
+  showBookingOptions?: boolean;
+}) {
   const { detail, status, retry, refresh } = useArtistPage(artistId);
 
   // Al volver a la pestaña (p. ej. tras «Editar perfil») se recargan los datos sin parpadeo
@@ -111,6 +124,7 @@ function OwnArtistProfile({ artistId, onOpenSettings }: { artistId: string; onOp
       showFollowing
       linkToPublicProfile
       onOpenSettings={onOpenSettings}
+      showBookingOptions={showBookingOptions}
     />
   );
 }

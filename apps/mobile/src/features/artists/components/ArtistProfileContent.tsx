@@ -24,6 +24,11 @@ interface Props {
   showFollowing?: boolean;
   // Solo en el perfil propio: tocar el autor de una publicación o canción abre el perfil público
   linkToPublicProfile?: boolean;
+  // Solo en el perfil público ajeno: botón «Contratar artista» bajo la tarjeta de presentación
+  showBookButton?: boolean;
+  onBook?: () => void;
+  // Solo en el perfil propio del owner/admin: pestaña «Opciones» (contrataciones)
+  showBookingOptions?: boolean;
 }
 
 // Contenido del perfil de artista (diseño «PERFIL ARTISTA»): cabecera, conciertos y publicaciones.
@@ -38,6 +43,9 @@ export function ArtistProfileContent({
   onOpenSettings,
   showFollowing = false,
   linkToPublicProfile = false,
+  showBookButton = false,
+  onBook,
+  showBookingOptions = false,
 }: Props) {
   return (
     <>
@@ -53,6 +61,8 @@ export function ArtistProfileContent({
         onBack={onBack}
         onOpenSettings={onOpenSettings}
         followingStat={showFollowing ? <FollowingCounter /> : undefined}
+        showBookButton={showBookButton}
+        onBook={onBook}
       />
       <View style={styles.sections}>
         <ArtistConcerts upcoming={detail.events} past={detail.pastEvents} />
@@ -67,6 +77,8 @@ export function ArtistProfileContent({
               ? () => router.push({ pathname: '/artists/[id]', params: { id: artistId } })
               : undefined
           }
+          showOptions={showBookingOptions}
+          bookingAvailable={detail.profile.is_available_for_booking}
         />
       </View>
     </>
