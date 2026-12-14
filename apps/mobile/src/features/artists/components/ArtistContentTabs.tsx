@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AudioWaveIcon, GridIcon, SlidersIcon, StarIcon } from '@/components/icons/UiIcons';
 import { SegmentedControl, type SegmentOption } from '@/components/ui/SegmentedControl';
 import { ArtistBookingOptions } from '@/features/booking/components/ArtistBookingOptions';
+import { BookingRequestsInbox } from '@/features/booking/components/BookingRequestsInbox';
 import type { ArtistReview } from '@/features/discovery/artist-api';
 import { useArtistPosts } from '@/features/posts/api/get-artist-posts';
 import { PostList } from '@/features/posts/components/PostList';
@@ -78,11 +79,14 @@ export function ArtistContentTabs({
       {tab === 'options' && showOptions ? (
         // La key incluye el valor guardado: si el perfil se refresca con otro
         // estado (p. ej. lo cambió otro admin), el interruptor se remonta con él
-        <ArtistBookingOptions
-          key={`${artistId}:${bookingAvailable}`}
-          artistId={artistId}
-          initialAvailable={bookingAvailable}
-        />
+        <>
+          <ArtistBookingOptions
+            key={`${artistId}:${bookingAvailable}`}
+            artistId={artistId}
+            initialAvailable={bookingAvailable}
+          />
+          <BookingRequestsInbox artistId={artistId} />
+        </>
       ) : null}
     </View>
   );

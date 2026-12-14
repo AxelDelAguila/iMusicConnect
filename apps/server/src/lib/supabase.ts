@@ -139,3 +139,23 @@ export async function sbUpsert<T>(
   }
   return body as T[];
 }
+
+/** INSERT en una tabla; devuelve las filas creadas. */
+export async function sbInsert<T>(
+  table: string,
+  rows: Array<Record<string, unknown>>,
+): Promise<T[]> {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+    method: 'POST',
+    headers: { ...restHeaders(true), Prefer: 'return=representation' },
+    body: JSON.stringify(rows),
+  });
+  const body = await parseBody(response);
+  if (!response.ok) {
+    throw new SupabaseRestError(
+      response.status,
+      `PostgREST INSERT ${table}: ${JSON.stringify(body)}`,
+    );
+  }
+  return body as T[];
+}

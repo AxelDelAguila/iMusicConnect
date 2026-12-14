@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { CtaButton } from '@/components/ui/CtaButton';
@@ -30,6 +31,14 @@ export function SettingsSheet({ visible, onClose, email, onEdit }: Props) {
             }}
           />
         ) : null}
+        <CtaButton
+          label="Mis solicitudes de contratación"
+          variant="light"
+          onPress={() => {
+            onClose();
+            router.push('/booking/sent');
+          }}
+        />
         <CtaButton
           label="Cerrar sesión"
           variant="danger"

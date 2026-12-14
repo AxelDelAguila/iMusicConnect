@@ -1,13 +1,14 @@
 /**
- * Solicitudes de contratación de artistas (mock sin correo real):
+ * Solicitudes de contratación de artistas:
  *   POST /api/booking-request
  * Valida la sesión y los datos, comprueba que el artista existe y acepta
- * contrataciones, y deja la solicitud en la consola del servidor simulando
- * el correo que recibiría el artista. No guarda nada en la base de datos.
+ * contrataciones y guarda la solicitud en public.booking_requests, donde la
+ * ven los gestores del artista desde la app. El correo al artista sigue
+ * siendo un mock: solo se registra en la consola del servidor.
  */
 import { Router, type Request, type Response } from 'express';
 import { getAuthUser } from '../lib/auth.js';
-import { sbGet } from '../lib/supabase.js';
+import { sbGet, sbInsert } from '../lib/supabase.js';
 
 export const bookingRouter = Router();
 
@@ -136,6 +137,31 @@ async function getArtist(artistId: string): Promise<ArtistRow> {
   return artist;
 }
 
+async function saveRequest(userId: string, payload: BookingRequestPayload): Promise<string> {
+  try {
+    const [row] = await sbInsert<{ id: string }>('booking_requests', [
+      {
+        artist_profile_id: payload.artistId,
+        requester_user_id: userId,
+        requester_name: payload.name,
+        contact_email: payload.contactEmail,
+        event_date: payload.eventDate,
+        budget: Math.round(payload.budget * 100) / 100,
+        message: payload.message,
+      },
+    ]);
+    if (!row) throw new Error('INSERT sin filas');
+    return row.id;
+  } catch (error) {
+    console.error('[booking-request] no se ha podido guardar la solicitud', error);
+    throw new BookingError(
+      'BOOKING_UNAVAILABLE',
+      502,
+      'No se ha podido guardar la solicitud. Inténtalo de nuevo.',
+    );
+  }
+}
+
 function handleErrors(error: unknown, res: Response): void {
   if (error instanceof BookingError) {
     res.status(error.status).json({
@@ -158,11 +184,13 @@ bookingRouter.post('/booking-request', async (req: Request, res: Response) => {
 
     const payload = validateBookingRequest(req.body);
     const artist = await getArtist(payload.artistId);
+    const requestId = await saveRequest(user.id, payload);
 
     // Mock del correo al artista: por ahora solo queda registrado en consola.
     console.log(
       [
         '[booking-request] Correo (mock) de solicitud de contratación',
+        `  Solicitud: ${requestId}`,
         `  Artista: ${artist.name} (${artist.id})`,
         `  De: ${payload.name} <${payload.contactEmail}>`,
         `  Fecha del evento: ${payload.eventDate}`,
@@ -171,7 +199,7 @@ bookingRouter.post('/booking-request', async (req: Request, res: Response) => {
       ].join('\n'),
     );
 
-    res.status(201).json({ ok: true });
+    res.status(201).json({ ok: true, id: requestId });
   } catch (error) {
     handleErrors(error, res);
   }

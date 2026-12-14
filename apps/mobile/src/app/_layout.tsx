@@ -92,6 +92,8 @@ function RootNavigator() {
         <Stack.Screen name="artist/[id]/new-song" options={{ presentation: 'modal' }} />
         {/* Solicitud de contratación desde la ficha pública del artista */}
         <Stack.Screen name="artist/[id]/book" options={{ presentation: 'modal' }} />
+        {/* Solicitudes enviadas y respuesta del artista (desde Ajustes) */}
+        <Stack.Screen name="booking/sent" options={{ presentation: 'modal' }} />
         <Stack.Screen name="venue/[id]/new-post" options={{ presentation: 'modal' }} />
         {/* Sin cabecera nativa: la pantalla dibuja la suya (diseño final) */}
         <Stack.Screen name="events/new" options={{ presentation: 'modal' }} />
