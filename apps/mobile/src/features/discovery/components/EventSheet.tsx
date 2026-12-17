@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from '@/components/ToastProvider';
 import { CtaButton } from '@/components/ui/CtaButton';
 import { GradientSheet } from '@/components/ui/GradientSheet';
-import { genreLabels } from '@/constants/music-genres';
 import { useSession } from '@/features/auth/api/use-session';
 import { useCancelEvent } from '@/features/events/api/cancel-event';
 import { useMyOrganizers } from '@/features/events/api/get-my-organizers';
@@ -14,10 +13,12 @@ import { toUserMessage } from '@/lib/errors';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
 
-import { formatPrice, formatShortWhen, isWebUrl } from '../event-format';
+import { getInitials } from '../../artists/components/ArtistProfileHeader';
+import { useEventReviews } from '../../reviews/api/event-reviews';
+import type { EventDetail } from '../event-api';
 import { useEventDetail } from '../hooks/useEventDetail';
 import type { MapPoint } from '../types';
-import { EventReviews } from '../../reviews/components/EventReviews';
+import { EventTags, EventWhenWhere } from './EventKeyInfo';
 
 interface Props {
   // Concierto seleccionado en el mapa (null = ficha cerrada)
@@ -27,12 +28,12 @@ interface Props {
   onCancelled?: () => void;
 }
 
-// «pop-up concierto» del diseño: detalles, artistas, reseñas, cancelación y «Ver evento».
+// «pop-up concierto» del diseño: resumen del evento (etiquetas, cuándo y dónde, artistas y el inicio
+// de la descripción), cancelación para sus organizadores y «Ver evento». Las reseñas, el resumen de IA
+// y el enlace de entradas están en la página del evento.
 export function EventSheet({ point, onClose, onCancelled }: Props) {
   const { detail, status, retry } = useEventDetail(point?.entityId ?? null);
   const event = detail?.event;
-  const price = event ? formatPrice(event.price) : null;
-  const ticketUrl = event?.ticket_url && isWebUrl(event.ticket_url) ? event.ticket_url : null;
 
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const { session } = useSession();
@@ -95,58 +96,7 @@ export function EventSheet({ point, onClose, onCancelled }: Props) {
               <Text style={[typography.bodyLarge, styles.cancelled]}>Este evento ha sido cancelado.</Text>
             ) : null}
 
-            <View style={styles.section}>
-              <Text style={typography.heading3}>Detalles</Text>
-              <View style={styles.lines}>
-                <View style={styles.line}>
-                  <Text style={typography.bodyLarge}>{formatShortWhen(event.starts_at)}</Text>
-                  {price ? <Text style={typography.bodyLarge}>{price}</Text> : null}
-                </View>
-                <View style={styles.line}>
-                  {[detail.venueName ?? 'Sala por confirmar', detail.address, detail.city]
-                    .filter((part): part is string => !!part)
-                    .map((part) => (
-                      <Text key={part} style={typography.bodyLarge}>
-                        {part}
-                      </Text>
-                    ))}
-                </View>
-              </View>
-              {event.description ? <Text style={typography.bodyLarge}>{event.description}</Text> : null}
-              {event.genres.length > 0 ? (
-                <Text style={typography.bodyLarge}>Géneros: {genreLabels(event.genres).join(', ')}</Text>
-              ) : null}
-              {ticketUrl && event.status !== 'cancelled' ? (
-                <Pressable
-                  onPress={() => void Linking.openURL(ticketUrl)}
-                  accessibilityRole="link"
-                >
-                  <Text style={styles.link}>Comprar entradas</Text>
-                </Pressable>
-              ) : null}
-            </View>
-
-            <View style={styles.section}>
-              <Text style={typography.heading3}>Artistas</Text>
-              {detail.artists.length > 0 ? (
-                <View style={styles.artists}>
-                  {detail.artists.map((artist) => (
-                    <Pressable
-                      key={artist.id}
-                      onPress={() => go('/artists/[id]', artist.id)}
-                      accessibilityRole="link"
-                      accessibilityLabel={`Ver perfil de ${artist.name}`}
-                    >
-                      <Text style={typography.bodyMedium}>{artist.name}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : (
-                <Text style={typography.bodyLarge}>Cartel por confirmar.</Text>
-              )}
-            </View>
-
-            {event.status !== 'cancelled' && point ? <EventReviews eventId={point.entityId} /> : null}
+            <EventSummary eventId={event.id} detail={detail} onOpenArtist={(id) => go('/artists/[id]', id)} />
 
             {canCancel ? (
               <Pressable
@@ -177,14 +127,79 @@ export function EventSheet({ point, onClose, onCancelled }: Props) {
   );
 }
 
+// Resumen del evento: etiquetas (con la valoración), cuándo y dónde, artistas y descripción recortada.
+function EventSummary({
+  eventId,
+  detail,
+  onOpenArtist,
+}: {
+  eventId: string;
+  detail: EventDetail;
+  onOpenArtist: (id: string) => void;
+}) {
+  const { event } = detail;
+  const { data: reviews } = useEventReviews(eventId);
+  const count = reviews?.length ?? 0;
+  const rating = count > 0 ? { average: reviews!.reduce((sum, r) => sum + r.rating, 0) / count, count } : null;
+
+  return (
+    <View style={styles.summary}>
+      <EventTags price={event.price} genres={event.genres} rating={rating} />
+      <EventWhenWhere
+        startsAt={event.starts_at}
+        endsAt={event.ends_at}
+        venueName={detail.venueName}
+        address={detail.address}
+        city={detail.city}
+      />
+      {detail.artists.length > 0 ? (
+        <View style={styles.artists}>
+          {detail.artists.map((artist) => (
+            <Pressable
+              key={artist.id}
+              style={styles.artist}
+              onPress={() => onOpenArtist(artist.id)}
+              accessibilityRole="link"
+              accessibilityLabel={`Ver perfil de ${artist.name}`}
+            >
+              {artist.avatar_url ? (
+                <Image source={{ uri: artist.avatar_url }} style={styles.avatar} />
+              ) : (
+                <View style={[styles.avatar, styles.placeholder]}>
+                  <Text style={styles.initials}>{getInitials(artist.name)}</Text>
+                </View>
+              )}
+              <Text style={styles.artistName} numberOfLines={2}>
+                {artist.name}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <Text style={typography.bodyLarge}>Cartel por confirmar.</Text>
+      )}
+      {event.description ? (
+        <Text style={typography.body} numberOfLines={2}>
+          {event.description}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const ARTIST_SIZE = 56;
+
 const styles = StyleSheet.create({
-  content: { gap: 32 },
-  section: { gap: 8 },
-  lines: { gap: 4 },
-  line: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
-  artists: { gap: 4 },
+  content: { gap: 20 },
+  summary: { gap: 16 },
+  // Artistas: foto redonda y el nombre debajo, en fila
+  artists: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  artist: { width: ARTIST_SIZE + 16, alignItems: 'center', gap: 6 },
+  avatar: { width: ARTIST_SIZE, height: ARTIST_SIZE, borderRadius: ARTIST_SIZE / 2 },
+  placeholder: { backgroundColor: colors.brand02, alignItems: 'center', justifyContent: 'center' },
+  initials: { ...typography.bodyMedium, color: colors.white },
+  artistName: { ...typography.body, textAlign: 'center' },
   cancelled: { color: colors.error },
-  link: { ...typography.bodyLarge, color: colors.accent, textDecorationLine: 'underline' },
   cancelButton: {
     borderWidth: 1,
     borderColor: colors.error,

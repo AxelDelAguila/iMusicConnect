@@ -235,3 +235,23 @@ export function BriefcaseIcon({ color = colors.ink, size = 20 }: IconProps) {
     </Svg>
   );
 }
+
+// Calendario de la tarjeta «cuándo» de la página de evento
+export function CalendarIcon({ color = colors.ink, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 7C4 5.89543 4.89543 5 6 5H18C19.1046 5 20 5.89543 20 7V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V7Z" stroke={color} {...stroke} />
+      <Path d="M16 3V7M8 3V7M4 11H20" stroke={color} {...stroke} />
+    </Svg>
+  );
+}
+
+// Pin de la tarjeta «dónde» de la página de evento
+export function MapPinIcon({ color = colors.ink, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M12 21C12 21 5 14.5 5 9.5C5 5.91015 8.13401 3 12 3C15.866 3 19 5.91015 19 9.5C19 14.5 12 21 12 21Z" stroke={color} {...stroke} />
+      <Circle cx={12} cy={9.5} r={2.5} stroke={color} {...stroke} />
+    </Svg>
+  );
+}

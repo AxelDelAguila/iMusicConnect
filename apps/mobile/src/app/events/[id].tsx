@@ -9,9 +9,9 @@ import { CtaButton } from '@/components/ui/CtaButton';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { ArtistGrid } from '@/features/artists/components/ArtistGrid';
 import { ProfileStatusMessage } from '@/features/artists/components/ProfileStatusMessage';
-import { EVENT_PLACEHOLDER, formatEventWhen, formatPrice, isWebUrl } from '@/features/discovery/event-format';
+import { EventTags, EventWhenWhere } from '@/features/discovery/components/EventKeyInfo';
+import { EVENT_PLACEHOLDER, isWebUrl } from '@/features/discovery/event-format';
 import { useEventDetail } from '@/features/discovery/hooks/useEventDetail';
-import { genreLabel } from '@/constants/music-genres';
 import { EventReviews } from '@/features/reviews/components/EventReviews';
 import { colors } from '@/theme/colors';
 import { typography } from '@/theme/typography';
@@ -63,10 +63,6 @@ export default function EventDetailScreen() {
 
   const { event } = detail;
   const ticketUrl = event.ticket_url && isWebUrl(event.ticket_url) ? event.ticket_url : null;
-  const price = formatPrice(event.price);
-  const place = [detail.venueName ?? 'Sala por confirmar', detail.address, detail.city].filter(
-    (part): part is string => !!part,
-  );
 
   return (
     <ScreenBackground>
@@ -87,22 +83,21 @@ export default function EventDetailScreen() {
         <View style={styles.body}>
           {/* «informacion» */}
           <View style={styles.info}>
-            <Text style={typography.display}>{event.title}</Text>
-            <View style={styles.lines}>
-              <View style={styles.line}>
-                <Text style={typography.bodyLarge}>{formatEventWhen(event.starts_at)}</Text>
-                {price ? <Text style={typography.bodyLarge}>{price}</Text> : null}
-                {/* Género (UT 976): no está en el diseño, se añade para no perder el dato */}
-                {event.genres?.length ? <Text style={typography.bodyLarge}>{event.genres.map(genreLabel).join(', ')}</Text> : null}
-              </View>
-              <View style={[styles.line, styles.placeLine]}>
-                {place.map((part) => (
-                  <Text key={part} style={typography.bodyLarge}>
-                    {part}
-                  </Text>
-                ))}
-              </View>
-            </View>
+            <Text style={typography.heading1}>{event.title}</Text>
+
+            {/* Precio y géneros en pastillas; cuándo y dónde en una tarjeta (compartidos con la ficha del mapa) */}
+            <EventTags price={event.price} genres={event.genres} />
+            <EventWhenWhere
+              startsAt={event.starts_at}
+              endsAt={event.ends_at}
+              venueName={detail.venueName}
+              address={detail.address}
+              city={detail.city}
+            />
+
+            {/* No está en el diseño: se mantiene a petición */}
+            {event.description ? <Text style={typography.bodyLarge}>{event.description}</Text> : null}
+
             {/* «Saber más»: web de entradas del evento (solo si tiene) */}
             {ticketUrl ? (
               <CtaButton
@@ -112,8 +107,6 @@ export default function EventDetailScreen() {
                 onPress={() => void Linking.openURL(ticketUrl)}
               />
             ) : null}
-            {/* No está en el diseño: se mantiene a petición */}
-            {event.description ? <Text style={typography.bodyLarge}>{event.description}</Text> : null}
           </View>
 
           {/* «artistas» */}
@@ -152,8 +145,5 @@ const styles = StyleSheet.create({
   },
   body: { paddingHorizontal: 16, gap: 36 },
   info: { gap: 16 },
-  lines: { gap: 4 },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 16, rowGap: 4 },
-  placeLine: { columnGap: 8 },
   section: { gap: 20 },
 });
