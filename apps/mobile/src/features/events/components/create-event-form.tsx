@@ -113,12 +113,12 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       setInvalidSummary([]);
       createEvent.mutate(input, {
         onSuccess,
-        onError: (error) => console.error('[create_event]', error),
+        // El detalle técnico va a la consola; al usuario solo se le muestra toUserMessage
+        onError: (error) => console.error('[create_event]', errorDetail(error) ?? error),
       });
     },
     (formErrors) => setInvalidSummary(collectMessages(formErrors)),
   );
-  const submitError = createEvent.isError ? errorDetail(createEvent.error) : null;
 
   if (organizers.isLoading) {
     return <ActivityIndicator color={colors.ink} style={styles.loading} />;
@@ -337,7 +337,6 @@ export function CreateEventForm({ userId, onSuccess }: Props) {
       {createEvent.isError ? (
         <View style={styles.errorBox}>
           <Text style={[typography.bodyMedium, styles.errorText]}>{toUserMessage(createEvent.error)}</Text>
-          {submitError ? <Text style={[typography.body, styles.errorText]} selectable>{submitError}</Text> : null}
         </View>
       ) : null}
       <CtaButton

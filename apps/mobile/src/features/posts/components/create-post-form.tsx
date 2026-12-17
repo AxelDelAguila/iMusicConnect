@@ -41,7 +41,14 @@ export function CreatePostForm({ author, onSuccess }: Props) {
   const busy = createPost.isPending;
 
   const onSubmit = handleSubmit((input) =>
-    createPost.mutate({ author, input }, { onSuccess }),
+    createPost.mutate(
+      { author, input },
+      {
+        onSuccess,
+        // El detalle técnico va a la consola; al usuario solo se le muestra toUserMessage
+        onError: (error) => console.error('[create_post]', errorDetail(error) ?? error),
+      },
+    ),
   );
 
   return (
@@ -134,9 +141,7 @@ export function CreatePostForm({ author, onSuccess }: Props) {
       ) : null}
 
       {createPost.isError ? (
-        <Text style={[typography.body, styles.error]} selectable>
-          {[toUserMessage(createPost.error), errorDetail(createPost.error)].filter(Boolean).join(' — ')}
-        </Text>
+        <Text style={[typography.body, styles.error]}>{toUserMessage(createPost.error)}</Text>
       ) : null}
       <CtaButton label="Publicar" variant="light" loading={busy} onPress={() => void onSubmit()} />
     </ScrollView>
