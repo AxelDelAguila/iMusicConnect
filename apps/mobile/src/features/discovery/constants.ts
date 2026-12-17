@@ -22,7 +22,7 @@ export const ARTIST_TYPE_OPTIONS = [
 
 // Atajos de «Días» en los filtros: desde hoy hasta dentro de N días o meses
 export const DAY_PRESETS = [
-  { label: '1 día', days: 1 },
+  { label: '1 día', days: 0 }, // solo hoy
   { label: '7 días', days: 7 },
   { label: '14 días', days: 14 },
   { label: '1 mes', months: 1 },
