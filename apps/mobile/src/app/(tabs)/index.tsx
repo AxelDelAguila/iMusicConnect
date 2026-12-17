@@ -304,9 +304,7 @@ function NearbyContent({
             item ? (
               <ArtistAvatarTile
                 name={item.name}
-                subtitle={[genreLabels(item.genres).join(', '), formatDistance(item.distanceKm)]
-                  .filter(Boolean)
-                  .join(' · ')}
+                subtitle={formatDistance(item.distanceKm)}
                 avatarUrl={avatars.data?.[item.entityId] ?? null}
                 isFollowing={isFollowing(item.entityId)}
                 onToggleFollow={() => handleToggleFollow(item)}

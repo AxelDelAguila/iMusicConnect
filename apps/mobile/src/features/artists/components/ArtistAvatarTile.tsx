@@ -47,7 +47,12 @@ export function ArtistAvatarTile({
           </Text>
         ) : null}
       </Pressable>
-      {onToggleFollow ? <FollowButton isFollowing={isFollowing} onPress={onToggleFollow} /> : null}
+      {onToggleFollow ? (
+        // El botón puede ocupar el hueco entre columnas para que «✓ Siguiendo» quepa entero
+        <View style={styles.followSlot}>
+          <FollowButton isFollowing={isFollowing} onPress={onToggleFollow} variant="glass" />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -57,6 +62,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     gap: 8,
+  },
+  followSlot: {
+    alignSelf: 'stretch',
+    marginHorizontal: -12,
+    alignItems: 'center',
   },
   avatarButton: {
     alignItems: 'center',
