@@ -35,7 +35,7 @@ const STATUS_MESSAGES: Partial<Record<LocationStatus, string>> = {
   error: 'No se pudo obtener tu ubicación. Mostrando una zona de ejemplo.',
 };
 
-// «25km  •  2 meses  •  Hip hop  •  Soul»
+// «25km  •  1 mes  •  Hip hop  •  Soul»
 function filtersSummary(filters: MapFilters): string {
   return [`${filters.radiusKm}km`, dateFilterLabel(filters), ...filters.genres.map(genreLabel)].filter(Boolean).join('  •  ');
 }

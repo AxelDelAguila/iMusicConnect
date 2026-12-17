@@ -59,7 +59,7 @@ export function activePreset({ dateFrom, dateTo }: Pick<MapFilters, 'dateFrom' |
   );
 }
 
-/** Texto corto de las fechas para la cabecera: «2 meses», «mar, 4 nov – vie, 7 nov» o null. */
+/** Texto corto de las fechas para la cabecera: «1 mes», «mar, 4 nov – vie, 7 nov» o null. */
 export function dateFilterLabel(filters: Pick<MapFilters, 'dateFrom' | 'dateTo'>): string | null {
   const { dateFrom, dateTo } = filters;
   if (!dateFrom) return null;
