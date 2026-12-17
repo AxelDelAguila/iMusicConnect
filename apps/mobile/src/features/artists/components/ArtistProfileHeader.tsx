@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackIcon, GearIcon, StarSmallIcon } from '@/components/icons/UiIcons';
+import { BackIcon, BriefcaseIcon, GearIcon, StarSmallIcon } from '@/components/icons/UiIcons';
 import { CtaButton } from '@/components/ui/CtaButton';
 import { GlassIconButton } from '@/components/ui/GlassIconButton';
 import { PillButton } from '@/components/ui/PillButton';
@@ -116,13 +116,31 @@ export function ArtistProfileHeader({
               )}
             </View>
           )}
-          {onToggleFollow ? (
-            <PillButton
-              label={isFollowing ? 'Siguiendo' : 'Seguir'}
-              selected={!isFollowing}
-              onPress={onToggleFollow}
-              style={styles.follow}
-            />
+          {/* «Seguir» y, si acepta contrataciones, «Contratar» en la misma fila */}
+          {onToggleFollow || (showBookButton && onBook) ? (
+            <View style={styles.actions}>
+              {onToggleFollow ? (
+                <PillButton
+                  label={isFollowing ? 'Siguiendo' : 'Seguir'}
+                  selected={!isFollowing}
+                  onPress={onToggleFollow}
+                  style={[
+                    showBookButton && onBook ? styles.followInRow : null,
+                    // Mismo cristal blanco que «Siguiendo» en Home
+                    isFollowing && styles.following,
+                  ]}
+                />
+              ) : null}
+              {showBookButton && onBook ? (
+                <View style={styles.bookInRow}>
+                  <CtaButton
+                    label="Contratar"
+                    onPress={onBook}
+                    icon={<BriefcaseIcon color={colors.white} />}
+                  />
+                </View>
+              ) : null}
+            </View>
           ) : null}
         </View>
         {bio ? <Text style={typography.body}>{bio}</Text> : null}
@@ -134,9 +152,6 @@ export function ArtistProfileHeader({
               </View>
             ))}
           </View>
-        ) : null}
-        {showBookButton && onBook ? (
-          <CtaButton label="Contratar artista" onPress={onBook} />
         ) : null}
       </View>
     </View>
@@ -197,5 +212,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
     color: colors.ink,
   },
-  follow: { marginTop: 4 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, alignSelf: 'stretch', justifyContent: 'center' },
+  followInRow: { flex: 1 },
+  following: { backgroundColor: colors.navGlass },
+  bookInRow: { flex: 1.4 },
 });
