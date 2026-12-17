@@ -1,4 +1,4 @@
-import { createAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -6,6 +6,20 @@ import { AppState } from 'react-native';
 import type { Song } from '../types/song';
 
 const LOAD_TIMEOUT_MS = 15000;
+
+// Sin configurar la sesión de audio, iOS la deja en su modo por defecto y el interruptor de
+// silencio del iPhone apaga los fragmentos. Se configura una vez, antes del primer play.
+let audioModeReady: Promise<void> | null = null;
+function ensureAudioMode(): Promise<void> {
+  audioModeReady ??= setAudioModeAsync({
+    playsInSilentMode: true,
+    interruptionMode: 'doNotMix',
+  }).catch((error) => {
+    audioModeReady = null;
+    console.warn('No se ha podido configurar el modo de audio:', error);
+  });
+  return audioModeReady;
+}
 
 type ActivePlayer = {
   songId: string;
@@ -135,7 +149,10 @@ export function useAudioPlayback() {
         }
       );
 
-      player.play();
+      // Reproducir cuando la sesión de audio ya permite sonar en modo silencio
+      void ensureAudioMode().then(() => {
+        if (active.current === next) player.play();
+      });
     } catch {
       fail();
     }
