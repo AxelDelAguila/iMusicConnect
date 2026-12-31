@@ -22,3 +22,6 @@ supabase/.temp
 
 # Claude
 Claude outputs/
+
+# Informes de cobertura de Jest
+coverage/

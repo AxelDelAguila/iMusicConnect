@@ -1,12 +1,30 @@
 ﻿# iMusicConnect
 
-App móvil (React Native + Expo) + servidor Express + Supabase, en un monorepo npm workspaces.
+App móvil para descubrir música en directo cerca de ti: conecta a oyentes, artistas y salas. Proyecto universitario en equipo.
+
+React Native + Expo, servidor Express y Supabase, en un monorepo con npm workspaces y TypeScript.
+
+## Qué se puede hacer
+
+- **Mapa de eventos** cercanos, con filtros por distancia, fechas, género y texto.
+- **Página de evento** con cartel, lugar, precio y reseñas.
+- **Resumen de opiniones con IA** a partir de las reseñas.
+- **Seguir a artistas** y ver sus publicaciones en un feed.
+- **Publicar** eventos, publicaciones y fragmentos de canciones.
+- **Solicitudes de contratación** a artistas, con bandeja para aceptarlas o rechazarlas. El aviso por correo es simulado.
+
+## Cómo encajan las piezas
+
+- La app lee y escribe en Supabase directamente; los permisos por fila (RLS) y las funciones SQL están en `supabase/migrations`.
+- El servidor Express se encarga de lo que necesita claves privadas: el resumen con IA y las solicitudes de contratación.
+- El resumen con IA filtra las reseñas, reutiliza el resumen guardado si no hay cambios y solo entonces llama al modelo. El proveedor está aislado en `apps/server/src/services/aiProvider.ts`.
 
 ## Estructura
 
 - `apps/mobile` — app (Expo Router, `src/app` = pantallas)
 - `apps/server` — API Express
 - `packages/shared` — tipos y constantes compartidos
+- `supabase` — migraciones y datos de prueba
 
 ## Puesta en marcha
 
@@ -45,3 +63,12 @@ Endpoints (todos requieren JWT):
 - `POST /api/review-summary/:targetType/:targetId` — genera o devuelve la caché vigente.
 
 `:targetType` admite `event`, `album`, `track` y `artist`. Para `artist`, agrega las reseñas de sus últimos 5 eventos pasados. El resumen de artista requiere aplicar la migración `supabase/migrations/20261202_ai_summary_artist.sql`.
+
+## Tests
+
+```bash
+npm test --workspace=apps/mobile
+npm run test:coverage --workspace=apps/mobile
+```
+
+Cubren la lógica del mapa y sus filtros (RF1), el feed y los seguimientos de artistas (RF2) y la validación de reseñas. Supabase está simulado, así que no hacen falta claves ni conexión. La cobertura se mide solo sobre los módulos de RF1 y RF2, con un mínimo del 90 %.
