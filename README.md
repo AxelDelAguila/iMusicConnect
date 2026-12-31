@@ -4,6 +4,23 @@ App móvil para descubrir música en directo cerca de ti: conecta a oyentes, art
 
 React Native + Expo, servidor Express y Supabase, en un monorepo con npm workspaces y TypeScript.
 
+## Mi aportación
+
+Soy Axel Del Aguila Perez. El proyecto es de todo el equipo y el historial conserva la autoría de cada commit; esta copia es para enseñar mi parte:
+
+- **Mapa de eventos:** la primera versión, con ubicación, buscador de lugares y filtros. La búsqueda por distancia se hace en la base de datos ([función SQL](supabase/migrations/20261022170000_nearby_map_points.sql)).
+- **Página de evento:** la primera versión, con el cartel, el lugar, el precio y las reseñas.
+- **Onboarding:** ciudad, géneros y tipo de cuenta, y creación del perfil si eres artista ([código](apps/mobile/src/features/onboarding), [migración](supabase/migrations/20261130120000_onboarding_profiles.sql)).
+- **Solicitudes de contratación:** guardarlas, la bandeja para aceptarlas o rechazarlas y sus permisos, sobre el formulario de un compañero ([migración](supabase/migrations/20261214120000_booking_requests.sql)).
+- **Borrado** de publicaciones y canciones por parte del artista.
+- **Tests:** 121 casos del mapa y del feed de artistas seguidos ([código](apps/mobile/__tests__)).
+
+### Cómo usé la IA
+
+Desarrollé la mayor parte con Claude Code, y esos commits llevan `Co-Authored-By: Claude`. Lo usé para funcionalidades completas, desde la migración SQL hasta la pantalla, y para generar los tests a partir de las pruebas de aceptación del equipo.
+
+Los tests se quedaron un tiempo en una rama aparte. Al integrarlos, dos fallaban porque la app había cambiado. La próxima vez los integraría desde el principio y los ejecutaría en cada pull request.
+
 ## Qué se puede hacer
 
 - **Mapa de eventos** cercanos, con filtros por distancia, fechas, género y texto.
