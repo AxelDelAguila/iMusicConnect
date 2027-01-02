@@ -15,12 +15,6 @@ Soy Axel Del Aguila Perez. El proyecto es de todo el equipo y el historial conse
 - **Borrado** de publicaciones y canciones por parte del artista.
 - **Tests:** 121 casos del mapa y del feed de artistas seguidos ([código](apps/mobile/__tests__)).
 
-### Cómo usé la IA
-
-Desarrollé la mayor parte con Claude Code, y esos commits llevan `Co-Authored-By: Claude`. Lo usé para funcionalidades completas, desde la migración SQL hasta la pantalla, y para generar los tests a partir de las pruebas de aceptación del equipo.
-
-Los tests se quedaron un tiempo en una rama aparte. Al integrarlos, dos fallaban porque la app había cambiado. La próxima vez los integraría desde el principio y los ejecutaría en cada pull request.
-
 ## Qué se puede hacer
 
 - **Mapa de eventos** cercanos, con filtros por distancia, fechas, género y texto.
